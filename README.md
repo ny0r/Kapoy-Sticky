@@ -1,3 +1,6 @@
+## V2.2 development preview
+Single-executable user artifact, themed note/checklist/dashboard scrollbars, formatted and plain-text copy, duplication, favorites, compact note size, task entry, keyboard shortcuts and daily local backups (up to 14 snapshots). Five-minute Windows regression gate. Official publication is withheld pending desktop stability and UI verification.
+
 # Kapoy Sticky
 Native offline sticky notes for Windows, built with C# and WPF (.NET 10).
 ## V1.1 Cozy Desktop
