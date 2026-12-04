@@ -23,6 +23,9 @@ public sealed class Note {
  public string? GradientEnd {get;set;}
  public DateTimeOffset? Reminder {get;set;}
  public int RepeatDays {get;set;}
+ public double FontSize {get;set;}=15;
+ public double Opacity {get;set;}=1;
+ public double GradientAngle {get;set;}=45;
  public bool Pinned {get;set;}=true;
  public List<TaskItem> Tasks {get;set;}=new();
 }
