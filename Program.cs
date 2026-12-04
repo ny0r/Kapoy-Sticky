@@ -22,6 +22,7 @@ public static partial class Program {
  static readonly string[] moods={"☺","♡","☀","☁","★","☕","♪","✿"};
  [STAThread] public static void Main(string[] args) {
   if(args.Contains("--self-test")) { SelfTest(); return; }
+  int wait=Array.IndexOf(args,"--wait-for");if(wait>=0&&wait+1<args.Length&&int.TryParse(args[wait+1],out int pid)){try{using var prior=System.Diagnostics.Process.GetProcessById(pid);if(!prior.WaitForExit(15000))return;}catch(ArgumentException){}}
   using var mutex=new System.Threading.Mutex(true,"KapoySticky.Local.V1",out bool first);
   if(!first)return;
   app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
@@ -50,7 +51,6 @@ public static partial class Program {
   if(n.Archived||n.Trashed)return;
   if(windows.TryGetValue(n.Id,out var existing)){n.Hidden=false;existing.Show();existing.Activate();Changed();return;}
   var area=DesktopArea(n.X,n.Y);
-  if(n.Archived||n.Trashed)return;
   n.Hidden=false;
   var w=new Window{Title="Kapoy Sticky",Width=Math.Clamp(n.Width,240,area.Width),Height=Math.Clamp(n.Height,200,area.Height),MinWidth=240,MinHeight=200,Left=Math.Clamp(n.X,area.Left,Math.Max(area.Left,area.Right-240)),Top=Math.Clamp(n.Y,area.Top,Math.Max(area.Top,area.Bottom-200)),Topmost=n.Pinned,ShowInTaskbar=false,WindowStyle=WindowStyle.None,WindowStartupLocation=WindowStartupLocation.Manual,ResizeMode=ResizeMode.CanResize};
   WindowChrome.SetWindowChrome(w,new WindowChrome{CaptionHeight=0,ResizeBorderThickness=new Thickness(6),CornerRadius=new CornerRadius(12),GlassFrameThickness=new Thickness(0)});
@@ -116,7 +116,7 @@ public static partial class Program {
   }catch(Exception e){MessageBox.Show(e.Message);}
  }
  static async System.Threading.Tasks.Task CheckUpdates(bool manual){
-  try{using var client=new HttpClient{Timeout=TimeSpan.FromSeconds(8)};client.DefaultRequestHeaders.UserAgent.ParseAdd("KapoySticky/1.2");
+  try{using var client=new HttpClient{Timeout=TimeSpan.FromMinutes(5)};client.DefaultRequestHeaders.UserAgent.ParseAdd("KapoySticky/1.2");
    using var doc=JsonDocument.Parse(await client.GetStringAsync("https://api.github.com/repos/ny0r/Kapoy-Sticky/releases/latest"));
    var tag=doc.RootElement.GetProperty("tag_name").GetString();
    if(Version.TryParse(tag?.TrimStart('v'),out var latest)&&latest>new Version(1,2,0)){
