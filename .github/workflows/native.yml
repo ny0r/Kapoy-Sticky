@@ -63,7 +63,7 @@ jobs:
           }
           '@
           $probes = 0
-          $deadline = [DateTime]::UtcNow.AddSeconds(90)
+          $deadline = [DateTime]::UtcNow.AddSeconds(345)
           while (!$p.HasExited -and [DateTime]::UtcNow -lt $deadline) {
             $p.Refresh()
             if ($p.MainWindowHandle -ne [IntPtr]::Zero) {
@@ -74,7 +74,7 @@ jobs:
             Start-Sleep -Milliseconds 250
           }
           if (!$p.HasExited) { $p.Kill(); throw "UI smoke timed out" }
-          if ($probes -lt 100) { throw "Insufficient responsiveness probes: $probes" }
+          if ($probes -lt 850) { throw "Insufficient responsiveness probes: $probes" }
           Write-Host "Responsiveness probes passed: $probes"
           if ($p.ExitCode -ne 0 -or !(Test-Path $report)) { throw "UI smoke failed" }
           $data = Get-Content $report -Raw | ConvertFrom-Json
@@ -84,6 +84,13 @@ jobs:
       - uses: actions/upload-artifact@v5
         with:
           name: KapoySticky-native-x64
-          path: native-output/
+          path: native-output/KapoySticky.exe
           if-no-files-found: error
-      # V2.1.0 publication intentionally withheld until desktop freeze diagnosis and UI verification are complete.
+      - uses: actions/upload-artifact@v5
+        with:
+          name: KapoySticky-QA-reports
+          path: |
+            native-output/dependencies.txt
+            native-output/smoke.json
+          if-no-files-found: error
+      # V2.2.0 publication intentionally withheld until desktop freeze diagnosis and UI verification are complete.
