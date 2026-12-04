@@ -27,7 +27,7 @@ public static partial class Program {
   if(taskWidget!=null){taskWidget.Activate();return;}
   var w=Dialog("Today • tasks",330,400);taskWidget=w;w.WindowStyle=WindowStyle.ToolWindow;w.ShowInTaskbar=false;
   var root=new DockPanel{Margin=new Thickness(12)};var bar=new WrapPanel();DockPanel.SetDock(bar,Dock.Top);root.Children.Add(bar);var list=new StackPanel();root.Children.Add(new ScrollViewer{Content=list});
-  void Refresh(){list.Children.Clear();foreach(var n in notes.Where(Active).OrderByDescending(n=>n.Priority).ThenBy(n=>n.Reminder)){foreach(var t in n.Tasks.Where(t=>!t.Done)){var b=new CheckBox{Content=n.Title+" · "+t.Text,Foreground=Brushes.WhiteSmoke,Margin=new Thickness(3,6,3,6)};b.Checked+=(_,_)=>{t.Done=true;Changed();Refresh();};list.Children.Add(b);}}if(list.Children.Count==0)list.Children.Add(new TextBlock{Text="All caught up",Margin=new Thickness(4)});}
+  void Refresh(){list.Children.Clear();foreach(var n in notes.Where(Active).OrderByDescending(n=>n.Priority).ThenBy(n=>n.Reminder)){foreach(var t in n.Tasks.Where(t=>!t.Done)){var b=new CheckBox{Content=n.Title+" · "+t.Text,Foreground=CozyInk,Margin=new Thickness(3,6,3,6)};b.Checked+=(_,_)=>{t.Done=true;Changed();Refresh();};list.Children.Add(b);}}if(list.Children.Count==0)list.Children.Add(new TextBlock{Text="All caught up",Margin=new Thickness(4)});}
   bar.Children.Add(Btn("Refresh",Refresh));bar.Children.Add(Btn("Quick capture",QuickCapture));w.Activated+=(_,_)=>Refresh();w.Closed+=(_,_)=>taskWidget=null;w.Content=root;Refresh();w.Show();
  }
  static void ReminderCenter(){
