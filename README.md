@@ -10,6 +10,8 @@ Vector action icons with accessible names, collapsible formatting toolbar, debou
 Desktop widget manager (show, hide, arrange), personalized note size, opacity and gradient angle, configurable focus/break duration, local seven-day focus history, checklist editing, rich-text lists, workspace dashboard, optional Start menu shortcut and per-user installer. Preferences are stored separately in desktop.json. No analytics are transmitted. Existing note storage is unchanged.
 ## V1.4 Performance and Intelligence
 Generated JSON serialization, durable streaming saves, faster import deduplication, seven-run median model benchmarks, AMOLED workspace, five quick-capture templates (Ctrl+Alt+Q), pending-task widget, priority levels, reminder snooze and dismiss, and Windows media keys in the expanded focus island. The media keys target the active Windows media session; track metadata is not displayed. Notes remain local.
+## V1.5 Cozy Desktop
+Pastel-first rounded notes, original vector mood companions, floating advanced actions, separate text and checklist views, and optional dark workspace mode. Existing note colors and content are preserved. Dark mode applies to newly opened workspace windows. Inspired by cozy minimalist sticky-note apps; not an exact reproduction of Stiki.
 ## Download
 [Official releases](https://github.com/ny0r/Kapoy-Sticky/releases)
 
