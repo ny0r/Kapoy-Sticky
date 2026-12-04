@@ -30,7 +30,7 @@ public static partial class Program {
   notes=store.Load();preferences=ReadPreferences(SettingsPath);
   ImportPrevious();
   save=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(600)}; save.Tick+=(_,_)=>{save.Stop(); Persist();};
-  tray=new Forms.NotifyIcon{Icon=System.Drawing.SystemIcons.Application,Text="Kapoy Sticky",Visible=true};
+  tray=new Forms.NotifyIcon{Icon=BrandTrayIcon(),Text="Kapoy Sticky",Visible=true};
   var menu=new Forms.ContextMenuStrip();
   menu.Items.Add("New note",null,(_,_)=>NewNote());menu.Items.Add("Quick capture",null,(_,_)=>QuickCapture());menu.Items.Add("Task widget",null,(_,_)=>TaskWidget());menu.Items.Add("Reminder center",null,(_,_)=>ReminderCenter()); menu.Items.Add("Notes dashboard",null,(_,_)=>Dashboard()); menu.Items.Add("Focus timer",null,(_,_)=>Focus()); menu.Items.Add("Planner",null,(_,_)=>Planner()); menu.Items.Add("Desktop widgets",null,(_,_)=>DesktopManager());menu.Items.Add("Personalization",null,(_,_)=>Settings());menu.Items.Add("Analytics",null,(_,_)=>Analytics()); menu.Items.Add("Start with Windows",null,(_,_)=>ToggleStartup()); menu.Items.Add("Check for updates",null,async (_,_)=>await CheckUpdates(true)); menu.Items.Add("Exit",null,(_,_)=>{save.Stop();Persist();tray.Dispose();hotkeys?.Dispose();app.Shutdown();});
   tray.ContextMenuStrip=menu; tray.DoubleClick+=(_,_)=>Dashboard();
@@ -40,7 +40,7 @@ public static partial class Program {
  }
  static Hotkeys? hotkeys;
  static void SelfTest(){
-  TestProductivity();TestPolish();TestDesktop();TestIntelligence();TestCozy();
+  TestProductivity();TestPolish();TestDesktop();TestIntelligence();TestCozy();TestBranding();
   var dir=Path.Combine(Path.GetTempPath(),"KapoyStickyTest-"+Guid.NewGuid()); var s=new Store(Path.Combine(dir,"notes.json"));
   try { var n=new Note{Text="Unicode ☺",Tasks=new(){new TaskItem{Text="test",Done=true}}};s.Save(new(){n});var copy=s.Load().Single();if(copy.Id!=n.Id||copy.Text!=n.Text||!copy.Tasks.Single().Done)throw new Exception("Roundtrip failed"); n.Text="Changed";s.Save(new(){n});File.WriteAllText(s.PathName,"broken");if(s.Load().Single().Text!="Unicode ☺")throw new Exception("Backup recovery failed"); var legacy=Path.Combine(dir,"legacy.json");File.WriteAllText(legacy,JsonSerializer.Serialize(new[]{new{id=n.Id.ToString(),title="Legacy",body="☑ Task",kind="checklist",color=7,mood=1,x=-500,w=300,hidden=true}}));var imported=Store.ImportLegacy(legacy).Single();if(imported.Id!=n.Id||!imported.Hidden||!imported.Tasks.Single().Done||imported.X!=-500)throw new Exception("Legacy migration failed"); } finally {Directory.Delete(dir,true);}
  }
@@ -53,7 +53,7 @@ public static partial class Program {
   if(windows.TryGetValue(n.Id,out var existing)){n.Hidden=false;existing.Show();existing.Activate();Changed();return;}
   var area=DesktopArea(n.X,n.Y);
   n.Hidden=false;
-  var w=new Window{Title="Kapoy Sticky",Width=Math.Clamp(n.Width,240,area.Width),Height=Math.Clamp(n.Height,200,area.Height),MinWidth=240,MinHeight=200,Left=Math.Clamp(n.X,area.Left,Math.Max(area.Left,area.Right-240)),Top=Math.Clamp(n.Y,area.Top,Math.Max(area.Top,area.Bottom-200)),Topmost=n.Pinned,ShowInTaskbar=false,WindowStyle=WindowStyle.None,WindowStartupLocation=WindowStartupLocation.Manual,ResizeMode=ResizeMode.CanResize};
+  var w=new Window{Icon=BrandWindowIcon(),Title="Kapoy Sticky",Width=Math.Clamp(n.Width,240,area.Width),Height=Math.Clamp(n.Height,200,area.Height),MinWidth=240,MinHeight=200,Left=Math.Clamp(n.X,area.Left,Math.Max(area.Left,area.Right-240)),Top=Math.Clamp(n.Y,area.Top,Math.Max(area.Top,area.Bottom-200)),Topmost=n.Pinned,ShowInTaskbar=false,WindowStyle=WindowStyle.None,WindowStartupLocation=WindowStartupLocation.Manual,ResizeMode=ResizeMode.CanResize};
   WindowChrome.SetWindowChrome(w,new WindowChrome{CaptionHeight=0,ResizeBorderThickness=new Thickness(6),CornerRadius=new CornerRadius(18),GlassFrameThickness=new Thickness(0)});
   windows[n.Id]=w;
   var root=new DockPanel{Margin=new Thickness(12)};
@@ -83,7 +83,7 @@ public static partial class Program {
  static Brush TextColor(this DockPanel p,string color)=>IsDark(color)?Brushes.WhiteSmoke:Brushes.Black;
  static void Dashboard(){
   if(dashboard!=null){dashboard.Activate();return;}
-  var w=new Window{Title="Kapoy Sticky • Notes",Width=760,Height=650,Background=CozySurface,Foreground=CozyInk,FontFamily=new FontFamily("Segoe UI")};dashboard=w;
+  var w=new Window{Icon=BrandWindowIcon(),Title="Kapoy Sticky • Notes",Width=760,Height=650,Background=CozySurface,Foreground=CozyInk,FontFamily=new FontFamily("Segoe UI")};dashboard=w;
   var panel=new DockPanel{Margin=new Thickness(16)};var bar=new StackPanel();DockPanel.SetDock(bar,Dock.Top);panel.Children.Add(bar);
   var search=new TextBox{Margin=new Thickness(2),ToolTip="Search notes, folders and tags"};bar.Children.Add(search);var filter=new ComboBox{ItemsSource=new[]{"Active","Favorites","Archived","Trash","All"},SelectedIndex=0,Margin=new Thickness(2)};bar.Children.Add(filter);var list=new StackPanel();panel.Children.Add(new ScrollViewer{Content=list});
   var actions=new WrapPanel();bar.Children.Add(actions);var summary=new TextBlock{Foreground=CozyMuted,Margin=new Thickness(4,4,4,8)};bar.Children.Add(summary);var heading=new TextBlock{Text="Your workspace",FontSize=24,FontWeight=FontWeights.SemiBold,Margin=new Thickness(4,0,4,8)};bar.Children.Insert(0,heading);actions.Children.Add(Btn("Quick capture",QuickCapture));actions.Children.Add(Btn("Task widget",TaskWidget));actions.Children.Add(Btn("Reminders",ReminderCenter));actions.Children.Add(Btn("Desktop widgets",DesktopManager));actions.Children.Add(Btn("Personalization",Settings));actions.Children.Add(Btn("Analytics",Analytics));actions.Children.Add(Btn("New sticky note",()=>{NewNote();Refresh();}));actions.Children.Add(Btn("Focus timer",Focus));actions.Children.Add(Btn("Planner",Planner));actions.Children.Add(Btn("Export notes",ExportNotes));actions.Children.Add(Btn("Import notes",()=>{ImportNotes();Refresh();}));actions.Children.Add(Btn("Windows startup",ToggleStartup));actions.Children.Add(Btn("Check updates",async ()=>await CheckUpdates(true)));
@@ -118,10 +118,10 @@ public static partial class Program {
   }catch(Exception e){MessageBox.Show(e.Message);}
  }
  static async System.Threading.Tasks.Task CheckUpdates(bool manual){
-  try{using var client=new HttpClient{Timeout=TimeSpan.FromMinutes(5)};client.DefaultRequestHeaders.UserAgent.ParseAdd("KapoySticky/1.5.0");
+  try{using var client=new HttpClient{Timeout=TimeSpan.FromMinutes(5)};client.DefaultRequestHeaders.UserAgent.ParseAdd("KapoySticky/1.5.1");
    using var doc=JsonDocument.Parse(await client.GetStringAsync("https://api.github.com/repos/ny0r/Kapoy-Sticky/releases/latest"));
    var tag=doc.RootElement.GetProperty("tag_name").GetString();
-   if(Version.TryParse(tag?.TrimStart('v'),out var latest)&&latest>new Version(1,5,0)){
+   if(Version.TryParse(tag?.TrimStart('v'),out var latest)&&latest>new Version(1,5,1)){
     if(MessageBox.Show("Version "+latest+" is available. Download and verify the update?","Kapoy Sticky",MessageBoxButton.YesNo)==MessageBoxResult.Yes)await DownloadUpdate(client,latest);
    }else if(manual)MessageBox.Show("No newer release found.");
   }catch(Exception e){if(manual)MessageBox.Show("Update check unavailable: "+e.Message);}
@@ -137,7 +137,7 @@ public static partial class Program {
  static Window? island;
  static void Focus(){
   if(island!=null){island.Activate();return;}
-  var w=new Window{Title="Kapoy Focus",Width=360,Height=54,WindowStyle=WindowStyle.None,AllowsTransparency=true,ResizeMode=ResizeMode.NoResize,Topmost=true,ShowInTaskbar=false,Background=Brushes.Transparent,Left=SystemParameters.WorkArea.Left+(SystemParameters.WorkArea.Width-360)/2,Top=SystemParameters.WorkArea.Top+12};island=w;
+  var w=new Window{Icon=BrandWindowIcon(),Title="Kapoy Focus",Width=360,Height=54,WindowStyle=WindowStyle.None,AllowsTransparency=true,ResizeMode=ResizeMode.NoResize,Topmost=true,ShowInTaskbar=false,Background=Brushes.Transparent,Left=SystemParameters.WorkArea.Left+(SystemParameters.WorkArea.Width-360)/2,Top=SystemParameters.WorkArea.Top+12};island=w;
   var p=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center};var label=new TextBlock{Foreground=CozyInk,FontSize=20,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(8)};
   bool rest=false;int sessionMinutes=preferences.FocusMinutes;DateTime? end=null;TimeSpan remaining=TimeSpan.FromMinutes(preferences.FocusMinutes);
   void Update()=>label.Text=(rest?"Break ":"Focus ")+((int)remaining.TotalMinutes).ToString("00")+":"+remaining.Seconds.ToString("00");
