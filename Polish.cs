@@ -7,7 +7,6 @@ using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Shapes;
 using System.Windows.Automation;
 public static partial class Program {
  static readonly Dictionary<string,string> Icons=new(){
