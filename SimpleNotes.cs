@@ -25,7 +25,7 @@ public static partial class Program {
   if(windows.TryGetValue(n.Id,out var existing)){n.Hidden=false;existing.Show();existing.Activate();Changed();return;}
   if(!ValidColor(n.Color))n.Color=SimplePalette[0];
   var area=DesktopArea(n.X,n.Y);
-  var w=new Window{Icon=BrandWindowIcon(),Title="Kapoy Sticky",Width=Math.Clamp(n.Width,240,Math.Max(240,area.Width)),Height=Math.Clamp(n.Height,200,Math.Max(200,area.Height)),MinWidth=240,MinHeight=200,Left=Math.Clamp(n.X,area.Left,Math.Max(area.Left,area.Right-240)),Top=Math.Clamp(n.Y,area.Top,Math.Max(area.Top,area.Bottom-200)),Topmost=n.Pinned,ShowInTaskbar=false,WindowStyle=WindowStyle.None,ResizeMode=ResizeMode.CanResize,WindowStartupLocation=WindowStartupLocation.Manual,Background=Brushes.Transparent,AllowsTransparency=true};
+  var w=new Window{Icon=BrandWindowIcon(),Title="Kapoy Sticky",Width=Math.Clamp(n.Width,240,Math.Max(240,area.Width)),Height=Math.Clamp(n.Height,200,Math.Max(200,area.Height)),MinWidth=240,MinHeight=200,Left=Math.Clamp(n.X,area.Left,Math.Max(area.Left,area.Right-240)),Top=Math.Clamp(n.Y,area.Top,Math.Max(area.Top,area.Bottom-200)),Topmost=n.Pinned,ShowInTaskbar=true,WindowStyle=WindowStyle.None,ResizeMode=ResizeMode.CanResize,WindowStartupLocation=WindowStartupLocation.Manual,Background=Brushes.Transparent,AllowsTransparency=true};
   WindowChrome.SetWindowChrome(w,new WindowChrome{CaptionHeight=0,ResizeBorderThickness=new Thickness(5),GlassFrameThickness=new Thickness(0),CornerRadius=new CornerRadius(14)});
   windows[n.Id]=w;n.Hidden=false;
   var root=new DockPanel();var shell=new Border{CornerRadius=new CornerRadius(14),Child=root};
@@ -71,7 +71,7 @@ public static partial class Program {
  }
  static void SimpleList(){
   if(dashboard!=null){dashboard.Activate();return;}
-  var w=Dialog("Kapoy Sticky • Notes list",400,530);w.Topmost=false;dashboard=w;
+  var w=Dialog("Kapoy Sticky • Notes list",400,530);w.ShowInTaskbar=true;w.Topmost=false;dashboard=w;
   var root=new DockPanel{Margin=new Thickness(12)};var top=new WrapPanel();DockPanel.SetDock(top,Dock.Top);root.Children.Add(top);
   var search=new TextBox{Margin=new Thickness(0,8,0,8),ToolTip="Search notes"};DockPanel.SetDock(search,Dock.Top);root.Children.Add(search);
   var list=new StackPanel();root.Children.Add(new ScrollViewer{Content=list,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});bool trash=false;
