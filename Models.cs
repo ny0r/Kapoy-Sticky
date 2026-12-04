@@ -15,6 +15,14 @@ public sealed class Note {
  public string? RichText {get;set;}
  public bool Hidden {get;set;}
  public bool Gradient {get;set;}
+ public string Folder {get;set;}="";
+ public string Tags {get;set;}="";
+ public bool Favorite {get;set;}
+ public bool Archived {get;set;}
+ public bool Trashed {get;set;}
+ public string? GradientEnd {get;set;}
+ public DateTimeOffset? Reminder {get;set;}
+ public int RepeatDays {get;set;}
  public bool Pinned {get;set;}=true;
  public List<TaskItem> Tasks {get;set;}=new();
 }
