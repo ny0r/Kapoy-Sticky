@@ -26,7 +26,7 @@ public static partial class Program {
   var fill=CozyBrush(new[]{"#F8C8BA","#F5BCCF","#FFE09A","#C6DDF1","#E1C5F4","#DCC1A5","#BDE4D6","#D6E6AA"}[index]);
   void Shape(string data,Brush color){var p=new System.Windows.Shapes.Path{Data=Geometry.Parse(data),Fill=color,Stroke=CozyBrush("#59474B"),StrokeThickness=1.6,StrokeLineJoin=PenLineJoin.Round};canvas.Children.Add(p);}
   void Dot(double x,double y,double size,Brush color){var e=new Ellipse{Width=size,Height=size,Fill=color};Canvas.SetLeft(e,x);Canvas.SetTop(e,y);canvas.Children.Add(e);}
-  Shape(index%3 switch{0=>"M8,38 Q5,25 17,20 Q13,4 22,7 Q28,8 31,19 Q38,7 45,10 Q51,14 46,23 Q60,29 55,43 Q51,55 31,55 Q12,55 8,38 Z",1=>"M8,34 Q8,17 19,18 Q26,18 32,27 Q38,18 45,18 Q57,18 57,34 Q56,47 32,57 Q9,47 8,34 Z",_=>"M7,39 Q3,28 15,25 Q15,12 28,13 Q39,8 46,21 Q60,22 58,39 Q57,53 32,55 Q8,53 7,39 Z"},fill);
+  Shape((index%3) switch{0=>"M8,38 Q5,25 17,20 Q13,4 22,7 Q28,8 31,19 Q38,7 45,10 Q51,14 46,23 Q60,29 55,43 Q51,55 31,55 Q12,55 8,38 Z",1=>"M8,34 Q8,17 19,18 Q26,18 32,27 Q38,18 45,18 Q57,18 57,34 Q56,47 32,57 Q9,47 8,34 Z",_=>"M7,39 Q3,28 15,25 Q15,12 28,13 Q39,8 46,21 Q60,22 58,39 Q57,53 32,55 Q8,53 7,39 Z"},fill);
   var ink=CozyBrush("#59474B");Dot(21,32,4,ink);Dot(40,32,4,ink);Dot(15,39,7,CozyBrush("#F4A8AE"));Dot(43,39,7,CozyBrush("#F4A8AE"));
   var mouth=new System.Windows.Shapes.Path{Data=Geometry.Parse(index==3?"M29,42 Q32,39 35,42":"M28,40 Q32,45 36,40"),Stroke=ink,StrokeThickness=1.6,StrokeEndLineCap=PenLineCap.Round};canvas.Children.Add(mouth);
   return new Viewbox{Width=38,Height=38,Child=canvas};
