@@ -16,6 +16,8 @@ Pastel-first rounded notes, original vector mood companions, floating advanced a
 Original pastel yellow companion artwork is embedded in the executable and WPF windows, notification area, Start menu/desktop shortcuts and setup package. Nine ICO resolutions (16–256 px) are generated from assets/kapoy.svg using tools/New-Icon.ps1 during Windows builds. Existing notes and preferences are unchanged. Windows may cache previous shortcut icons.
 ## V1.6 Simple Cozy Notes
 Focused sticky-note editor with pastel header, new/menu/close icons, bottom rich-text formatting and image insertion controls, checklist mode, compact color popup, notes list and recoverable trash. Focus, planner, analytics, widgets and quick capture are no longer exposed or started. Legacy data fields remain intact for compatibility. Ctrl+Alt+N creates a note; Ctrl+Alt+D opens the notes list.
+## V1.6.1 Companion Icons
+Small original vector companions appear beside the three-dot menu and on notes list cards. Yellow notes use peach bunnies, mint notes mint bunnies, pink notes lilac bunnies, lavender notes pink hearts; other colors use cloud, bear, cat or moon artwork. Companions change automatically with note color, including legacy colors. No additional productivity controls or data migration.
 ## Download
 [Official releases](https://github.com/ny0r/Kapoy-Sticky/releases)
 
