@@ -18,6 +18,8 @@ Original pastel yellow companion artwork is embedded in the executable and WPF w
 Focused sticky-note editor with pastel header, new/menu/close icons, bottom rich-text formatting and image insertion controls, checklist mode, compact color popup, notes list and recoverable trash. Focus, planner, analytics, widgets and quick capture are no longer exposed or started. Legacy data fields remain intact for compatibility. Ctrl+Alt+N creates a note; Ctrl+Alt+D opens the notes list.
 ## V1.6.1 Companion Icons
 Small original vector companions appear beside the three-dot menu and on notes list cards. Yellow notes use peach bunnies, mint notes mint bunnies, pink notes lilac bunnies, lavender notes pink hearts; other colors use cloud, bear, cat or moon artwork. Companions change automatically with note color, including legacy colors. No additional productivity controls or data migration.
+## V1.6.2 Lightweight & Startup
+Sticky notes are visible in the Windows taskbar with a stable app identity. Reopening the app activates the notes list. The first visible note opens before remaining notes are restored; automatic update checks are delayed by eight seconds. The optional KapoySticky-Lite.exe uses the installed .NET 10 Desktop Runtime (x64), reducing download size. The standard standalone EXE and installer still bundle the runtime. Existing notes are unchanged.
 ## Download
 [Official releases](https://github.com/ny0r/Kapoy-Sticky/releases)
 
