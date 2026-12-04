@@ -20,6 +20,8 @@ Focused sticky-note editor with pastel header, new/menu/close icons, bottom rich
 Small original vector companions appear beside the three-dot menu and on notes list cards. Yellow notes use peach bunnies, mint notes mint bunnies, pink notes lilac bunnies, lavender notes pink hearts; other colors use cloud, bear, cat or moon artwork. Companions change automatically with note color, including legacy colors. No additional productivity controls or data migration.
 ## V1.6.2 Lightweight & Startup
 Sticky notes are visible in the Windows taskbar with a stable app identity. Reopening the app activates the notes list. The first visible note opens before remaining notes are restored; automatic update checks are delayed by eight seconds. The optional KapoySticky-Lite.exe uses the installed .NET 10 Desktop Runtime (x64), reducing download size. The standard standalone EXE and installer still bundle the runtime. Existing notes are unchanged.
+## V2.0 Native Lightweight (build verification pending)
+Native x64 Win32 C++ implementation in native/. Static CRT, no .NET runtime at launch, original app icon, pastel editor, vector companions, RichEdit formatting and image insertion, native menus, editable checklist text and local JSON storage. Existing WPF source remains available. The native interface is not pixel-identical to WPF; image persistence and desktop visual parity require additional validation. Build and release checks are in .github/workflows/native.yml.
 ## Download
 [Official releases](https://github.com/ny0r/Kapoy-Sticky/releases)
 
