@@ -6,6 +6,8 @@ Borderless notes, rounded chrome, fade-in animation, gradient option, rich text 
 33 gradient presets and custom HEX previews, dark controls, expandable focus island, folders/tags/favorites, archive/trash/restore, planner with local reminders and day-based recurrence, rich text undo/redo, JSON import/export, and SHA-256 checked update downloads. Updates launch from a versioned local folder; old executables are retained. Reminders require the app to be running. All notes remain local; update checks contact GitHub.
 ## V1.2.1 Reliability & Polish
 Vector action icons with accessible names, collapsible formatting toolbar, debounced rich text and search, idle focus timer suspension, and automated 1,000-note model benchmark. Interactive startup and mixed-DPI testing remain manual.
+## V1.3 Desktop Experience
+Desktop widget manager (show, hide, arrange), personalized note size, opacity and gradient angle, configurable focus/break duration, local seven-day focus history, checklist editing, rich-text lists, workspace dashboard, optional Start menu shortcut and per-user installer. Preferences are stored separately in desktop.json. No analytics are transmitted. Existing note storage is unchanged.
 ## Download
 [Official releases](https://github.com/ny0r/Kapoy-Sticky/releases)
 
