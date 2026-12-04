@@ -25,17 +25,21 @@ public static partial class Program {
   if(args.Length==2&&args[0]=="--benchmark"){Benchmark(args[1]);return;}
   int wait=Array.IndexOf(args,"--wait-for");if(wait>=0&&wait+1<args.Length&&int.TryParse(args[wait+1],out int pid)){try{using var prior=System.Diagnostics.Process.GetProcessById(pid);if(!prior.WaitForExit(15000))return;}catch(ArgumentException){}}
   using var mutex=new System.Threading.Mutex(true,"KapoySticky.Local.V1",out bool first);
-  if(!first)return;
+  if(!first){SignalExistingInstance();return;}
+  SetCurrentProcessExplicitAppUserModelID("Kapoy.Sticky.Desktop");
   app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
   notes=store.Load();preferences=ReadPreferences(SettingsPath);
   ImportPrevious();
   save=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(600)}; save.Tick+=(_,_)=>{save.Stop(); Persist();};
   tray=new Forms.NotifyIcon{Icon=BrandTrayIcon(),Text="Kapoy Sticky",Visible=true};
   var menu=new Forms.ContextMenuStrip();
-  menu.Items.Add("New note",null,(_,_)=>NewNote());menu.Items.Add("Notes list",null,(_,_)=>Dashboard());menu.Items.Add("Start with Windows",null,(_,_)=>ToggleStartup());menu.Items.Add("Check for updates",null,async (_,_)=>await CheckUpdates(true));menu.Items.Add("Exit",null,(_,_)=>{exiting=true;save.Stop();Persist();tray.Dispose();hotkeys?.Dispose();app.Shutdown();});
+  menu.Items.Add("New note",null,(_,_)=>NewNote());menu.Items.Add("Notes list",null,(_,_)=>Dashboard());menu.Items.Add("Start with Windows",null,(_,_)=>ToggleStartup());menu.Items.Add("Check for updates",null,async (_,_)=>await CheckUpdates(true));menu.Items.Add("Exit",null,(_,_)=>{exiting=true;StopInstanceListener();save.Stop();Persist();tray.Dispose();hotkeys?.Dispose();app.Shutdown();});
   tray.ContextMenuStrip=menu; tray.DoubleClick+=(_,_)=>Dashboard();
-  foreach(var n in notes.Where(n=>!n.Hidden&&!n.Archived&&!n.Trashed))Show(n); if(notes.Count==0)NewNote();else if(windows.Count==0)Dashboard();
-  hotkeys=new Hotkeys(); if(preferences.UpdateChecks)_=CheckUpdates(false);
+  StartInstanceListener();
+  hotkeys=new Hotkeys();
+  var restore=notes.Where(n=>!n.Hidden&&!n.Archived&&!n.Trashed).ToArray();
+  if(restore.Length==0){if(notes.Count==0)NewNote();else Dashboard();}else{Show(restore[0]);int i=1;if(i<restore.Length){var restoreTimer=new DispatcherTimer(DispatcherPriority.Background){Interval=TimeSpan.FromMilliseconds(35)};restoreTimer.Tick+=(_,_)=>{if(exiting||i>=restore.Length){restoreTimer.Stop();return;}Show(restore[i++]);};restoreTimer.Start();}}
+  if(preferences.UpdateChecks){var updateTimer=new DispatcherTimer(DispatcherPriority.Background){Interval=TimeSpan.FromSeconds(8)};updateTimer.Tick+=(_,_)=>{updateTimer.Stop();if(!exiting)_=CheckUpdates(false);};updateTimer.Start();}
   app.Run();
  }
  static bool exiting;
@@ -76,10 +80,10 @@ public static partial class Program {
   }catch(Exception e){MessageBox.Show(e.Message);}
  }
  static async System.Threading.Tasks.Task CheckUpdates(bool manual){
-  try{using var client=new HttpClient{Timeout=TimeSpan.FromMinutes(5)};client.DefaultRequestHeaders.UserAgent.ParseAdd("KapoySticky/1.6.1");
+  try{using var client=new HttpClient{Timeout=TimeSpan.FromMinutes(5)};client.DefaultRequestHeaders.UserAgent.ParseAdd("KapoySticky/1.6.2");
    using var doc=JsonDocument.Parse(await client.GetStringAsync("https://api.github.com/repos/ny0r/Kapoy-Sticky/releases/latest"));
    var tag=doc.RootElement.GetProperty("tag_name").GetString();
-   if(Version.TryParse(tag?.TrimStart('v'),out var latest)&&latest>new Version(1,6,1)){
+   if(Version.TryParse(tag?.TrimStart('v'),out var latest)&&latest>new Version(1,6,2)){
     if(MessageBox.Show("Version "+latest+" is available. Download and verify the update?","Kapoy Sticky",MessageBoxButton.YesNo)==MessageBoxResult.Yes)await DownloadUpdate(client,latest);
    }else if(manual)MessageBox.Show("No newer release found.");
   }catch(Exception e){if(manual)MessageBox.Show("Update check unavailable: "+e.Message);}
