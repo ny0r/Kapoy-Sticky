@@ -86,14 +86,14 @@ jobs:
           name: KapoySticky-native-x64
           path: native-output/
           if-no-files-found: error
-      - name: Publish V2.0.3 after verification
+      - name: Publish V2.0.4 after verification
         if: github.ref == 'refs/heads/main'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view v2.0.3 2>$null
+          gh release view v2.0.4 2>$null
           if ($LASTEXITCODE -eq 0) { exit 0 }
           Get-FileHash native-output/KapoySticky.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLowerInvariant())  KapoySticky.exe" } | Set-Content native-output/SHA256.txt
-          gh release create v2.0.3 native-output/KapoySticky.exe native-output/SHA256.txt --target "$env:GITHUB_SHA" --title "Kapoy Sticky V2.0.3 Native Lightweight" --notes "UI polish and stability: borderless notes, cascade placement, native Jump List, searchable note cards and safe legacy restoration. Extended multi-note smoke test. Exact desktop rendering and freeze root cause remain unverified. Portable build with statically linked CRT. No .NET runtime required. Legacy JSON notes retained. Automated migration, recovery and window icon checks passed. Native menus and checklist text editing differ from WPF; visual parity and image round-trip remain manual. Unsigned executable."
+          gh release create v2.0.4 native-output/KapoySticky.exe native-output/SHA256.txt --target "$env:GITHUB_SHA" --title "Kapoy Sticky V2.0.4 Native Lightweight" --notes "Notes List first at launch, guarded window region updates and local diagnostic watchdog. Extended list-first multi-note smoke test. Exact desktop rendering and freeze root cause remain unverified. Portable build with statically linked CRT. No .NET runtime required. Legacy JSON notes retained. Automated migration, recovery and window icon checks passed. Native menus and checklist text editing differ from WPF; visual parity and image round-trip remain manual. Unsigned executable."
           if ($LASTEXITCODE -ne 0) { throw "Release failed" }
