@@ -6,6 +6,9 @@
 #include <fstream>
 #include <string>
 #include <stdexcept>
+#include <vector>
+#include <algorithm>
+#include <cwchar>
 #include <nlohmann/json.hpp>
 using json=nlohmann::json;
 namespace fs=std::filesystem;
@@ -25,5 +28,5 @@ struct StoreNative{
  json read(const fs::path& p){std::ifstream f(p,std::ios::binary);if(!f)throw std::runtime_error("Read");auto j=json::parse(f);if(!j.is_array())throw std::runtime_error("Invalid note array");for(auto& n:j)if(!n.is_object()||str(n,"Id").empty())throw std::runtime_error("Invalid note");return j;}
  fs::path suffix(const wchar_t* s){auto p=path;p+=s;return p;}
  void load(){if(!fs::exists(path)&&!fs::exists(suffix(L".bak")))return;try{notes=read(path);return;}catch(...){}notes=read(suffix(L".bak"));recovered=true;}
- void save(){fs::create_directories(path.parent_path());auto tmp=suffix(L".native.tmp");auto data=notes.dump(-1,' ',false,json::error_handler_t::strict);if(data.size()>0xffffffffu)throw std::runtime_error("Notes too large");HANDLE f=CreateFileW(tmp.c_str(),GENERIC_WRITE,0,nullptr,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,nullptr);if(f==INVALID_HANDLE_VALUE)throw std::runtime_error("Open temporary file");DWORD written=0;BOOL ok=WriteFile(f,data.data(),(DWORD)data.size(),&written,nullptr)&&written==data.size()&&FlushFileBuffers(f);CloseHandle(f);if(!ok)throw std::runtime_error("Write failed");if(fs::exists(path)){auto backup=suffix(recovered?L".corrupt":L".bak");if(!ReplaceFileW(path.c_str(),tmp.c_str(),backup.c_str(),0,nullptr,nullptr))throw std::runtime_error("Replace failed");}else if(!MoveFileExW(tmp.c_str(),path.c_str(),MOVEFILE_WRITE_THROUGH))throw std::runtime_error("Move failed");recovered=false;}
+ void save(){fs::create_directories(path.parent_path());auto tmp=suffix(L".native.tmp");auto data=notes.dump(-1,' ',false,json::error_handler_t::strict);if(data.size()>0xffffffffu)throw std::runtime_error("Notes too large");HANDLE f=CreateFileW(tmp.c_str(),GENERIC_WRITE,0,nullptr,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,nullptr);if(f==INVALID_HANDLE_VALUE)throw std::runtime_error("Open temporary file");DWORD written=0;BOOL ok=WriteFile(f,data.data(),(DWORD)data.size(),&written,nullptr)&&written==data.size()&&FlushFileBuffers(f);CloseHandle(f);if(!ok)throw std::runtime_error("Write failed");if(fs::exists(path)){auto backup=suffix(recovered?L".corrupt":L".bak");if(!ReplaceFileW(path.c_str(),tmp.c_str(),backup.c_str(),0,nullptr,nullptr))throw std::runtime_error("Replace failed");}else if(!MoveFileExW(tmp.c_str(),path.c_str(),MOVEFILE_WRITE_THROUGH))throw std::runtime_error("Move failed");recovered=false;try{auto dir=path.parent_path()/L"backups";fs::create_directories(dir);SYSTEMTIME now{};GetLocalTime(&now);wchar_t day[32]{};swprintf_s(day,L"%04u-%02u-%02u.json",now.wYear,now.wMonth,now.wDay);auto daily=dir/day;if(!fs::exists(daily))fs::copy_file(path,daily,fs::copy_options::none);std::vector<fs::path> files;for(const auto& entry:fs::directory_iterator(dir))if(entry.is_regular_file()){auto name=entry.path().filename().wstring();if(name.size()==15&&name.substr(10)==L".json"&&name[4]==L'-'&&name[7]==L'-')files.push_back(entry.path());}std::sort(files.begin(),files.end());while(files.size()>14){fs::remove(files.front());files.erase(files.begin());}}catch(...){/* Optional daily backup must not invalidate a successful primary save. */}}
 };
