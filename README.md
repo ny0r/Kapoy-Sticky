@@ -22,6 +22,8 @@ Small original vector companions appear beside the three-dot menu and on notes l
 Sticky notes are visible in the Windows taskbar with a stable app identity. Reopening the app activates the notes list. The first visible note opens before remaining notes are restored; automatic update checks are delayed by eight seconds. The optional KapoySticky-Lite.exe uses the installed .NET 10 Desktop Runtime (x64), reducing download size. The standard standalone EXE and installer still bundle the runtime. Existing notes are unchanged.
 ## V2.0 Native Lightweight (build verification pending)
 Native x64 Win32 C++ implementation in native/. Static CRT, no .NET runtime at launch, original app icon, pastel editor, vector companions, RichEdit formatting and image insertion, native menus, editable checklist text and local JSON storage. Existing WPF source remains available. The native interface is not pixel-identical to WPF; image persistence and desktop visual parity require additional validation. Build and release checks are in .github/workflows/native.yml.
+## V2.0.2 Startup Behavior
+Open previously visible notes directly, or reopen the most recently opened non-archived, non-trashed note when all are hidden. Older notes without opening timestamps use last array entry as fallback. Empty storage creates one blank note; archive/trash-only storage stays in the tray without a popup. Notes list remains available manually. Native stability and size checks are retained.
 ## Download
 [Official releases](https://github.com/ny0r/Kapoy-Sticky/releases)
 
