@@ -17,7 +17,7 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - run: dotnet publish KapoySticky.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -o publish
-      - name: Persistence regression tests
+      - name: Persistence and productivity regression tests
         shell: pwsh
         run: |
           $p = Start-Process -FilePath ./publish/KapoySticky.exe -ArgumentList '--self-test' -Wait -PassThru
@@ -27,14 +27,14 @@ jobs:
           name: KapoySticky-win-x64
           path: publish/KapoySticky.exe
           if-no-files-found: error
-      - name: Publish verified V1.1.0 release
+      - name: Publish verified V1.2.0 release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view v1.1.0 --repo "$env:GITHUB_REPOSITORY" 2>$null
+          gh release view v1.2.0 --repo "$env:GITHUB_REPOSITORY" 2>$null
           if ($LASTEXITCODE -eq 0) { exit 0 }
           Get-FileHash publish/KapoySticky.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLowerInvariant())  KapoySticky.exe" } | Set-Content publish/SHA256.txt
-          gh release create v1.1.0 publish/KapoySticky.exe publish/SHA256.txt --target "$env:GITHUB_SHA" --title "Kapoy Sticky V1.1.0" --notes "Cozy Desktop and UI/UX edition. Self-contained executable; persistence regression checks passed. Unsigned binary; manual desktop testing remains outstanding."
+          gh release create v1.2.0 publish/KapoySticky.exe publish/SHA256.txt --target "$env:GITHUB_SHA" --title "Kapoy Sticky V1.2.0" --notes "Smart Productivity and Premium UI edition. Self-contained executable; persistence regression checks passed. Unsigned binary; manual desktop testing remains outstanding."
           if ($LASTEXITCODE -ne 0) { throw "Release publication failed" }
