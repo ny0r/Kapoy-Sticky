@@ -24,6 +24,8 @@ Sticky notes are visible in the Windows taskbar with a stable app identity. Reop
 Native x64 Win32 C++ implementation in native/. Static CRT, no .NET runtime at launch, original app icon, pastel editor, vector companions, RichEdit formatting and image insertion, native menus, editable checklist text and local JSON storage. Existing WPF source remains available. The native interface is not pixel-identical to WPF; image persistence and desktop visual parity require additional validation. Build and release checks are in .github/workflows/native.yml.
 ## V2.0.2 Startup Behavior
 Open previously visible notes directly, or reopen the most recently opened non-archived, non-trashed note when all are hidden. Older notes without opening timestamps use last array entry as fallback. Empty storage creates one blank note; archive/trash-only storage stays in the tray without a popup. Notes list remains available manually. Native stability and size checks are retained.
+## V2.0.3 UI Polish & Stability (verification pending)
+Borderless rounded native notes, cascading placement, searchable pastel note cards, Windows Jump List tasks, tray actions, and persistent default color/pinning settings. Safe legacy restoration defaults to plain text; original legacy rich-text payload is retained on migration. Embedded pictures and exact formatting parity require manual validation. Extended 30-second multi-note responsiveness smoke test.
 ## Download
 [Official releases](https://github.com/ny0r/Kapoy-Sticky/releases)
 
