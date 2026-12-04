@@ -1,0 +1,17 @@
+#pragma once
+#include <windows.h>
+#include <winhttp.h>
+#include <string>
+#include <array>
+#include "store.hpp"
+#pragma comment(lib,"winhttp.lib")
+namespace KapoyUpdates {
+inline constexpr wchar_t releasePage[]=L"https://github.com/ny0r/Kapoy-Sticky/releases/latest";
+inline constexpr std::array<int,3> installed{2,2,0};
+inline bool version(const std::string& s,std::array<int,3>& out){size_t p=s.size()&&s[0]=='v'?1:0;for(int i=0;i<3;i++){if(p>=s.size()||s[p]<'0'||s[p]>'9')return false;int n=0;while(p<s.size()&&s[p]>='0'&&s[p]<='9'){n=n*10+s[p++]-'0';if(n>9999)return false;}out[i]=n;if(i<2&&(p>=s.size()||s[p++]!='.'))return false;}return p==s.size();}
+struct Result{bool ok=false,available=false;std::string tag;};
+struct Handle{HINTERNET h{};~Handle(){if(h)WinHttpCloseHandle(h);}Handle(const Handle&)=delete;Handle& operator=(const Handle&)=delete;explicit Handle(HINTERNET value):h(value){}};
+inline Result parse(const std::string& body){Result r;try{auto j=json::parse(body);if(!j.is_object()||flag(j,"draft")||flag(j,"prerelease"))return r;r.tag=str(j,"tag_name");std::array<int,3> remote{};if(!version(r.tag,remote))return r;bool asset=false;if(j.contains("assets")&&j["assets"].is_array())for(auto& a:j["assets"])if(str(a,"name")=="KapoySticky.exe"&&str(a,"browser_download_url")=="https://github.com/ny0r/Kapoy-Sticky/releases/download/"+r.tag+"/KapoySticky.exe")asset=true;r.ok=true;r.available=asset&&remote>installed;return r;}catch(...){return {};}}
+inline Result check(){Handle session(WinHttpOpen(L"KapoySticky/2.2",WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,WINHTTP_NO_PROXY_NAME,WINHTTP_NO_PROXY_BYPASS,0));if(!session.h)return {};WinHttpSetTimeouts(session.h,4000,4000,4000,4000);Handle connection(WinHttpConnect(session.h,L"api.github.com",INTERNET_DEFAULT_HTTPS_PORT,0));if(!connection.h)return {};Handle request(WinHttpOpenRequest(connection.h,L"GET",L"/repos/ny0r/Kapoy-Sticky/releases/latest",nullptr,WINHTTP_NO_REFERER,WINHTTP_DEFAULT_ACCEPT_TYPES,WINHTTP_FLAG_SECURE));if(!request.h)return {};DWORD policy=WINHTTP_OPTION_REDIRECT_POLICY_NEVER;WinHttpSetOption(request.h,WINHTTP_OPTION_REDIRECT_POLICY,&policy,sizeof(policy));if(!WinHttpSendRequest(request.h,L"Accept: application/vnd.github+json\r\n",(DWORD)-1,WINHTTP_NO_REQUEST_DATA,0,0,0)||!WinHttpReceiveResponse(request.h,nullptr))return {};DWORD status=0,size=sizeof(status);if(!WinHttpQueryHeaders(request.h,WINHTTP_QUERY_STATUS_CODE|WINHTTP_QUERY_FLAG_NUMBER,WINHTTP_HEADER_NAME_BY_INDEX,&status,&size,WINHTTP_NO_HEADER_INDEX))return {};if(status==404)return {true,false,{}};if(status!=200)return {};std::string body;char buf[8192];DWORD got=0;auto start=GetTickCount64();do{if(GetTickCount64()-start>20000||!WinHttpReadData(request.h,buf,sizeof(buf),&got))return {};body.append(buf,got);if(body.size()>1024*1024)return {};}while(got);return parse(body);}
+inline void test(){std::array<int,3> a{};if(!version("v2.10.0",a)||a<=installed||version("v2.3.0-beta",a)||version("2.3",a))throw std::runtime_error("Update version");json j={{"tag_name","v9.0.0"},{"draft",false},{"prerelease",false},{"assets",json::array({{{"name","KapoySticky.exe"},{"browser_download_url","https://github.com/ny0r/Kapoy-Sticky/releases/download/v9.0.0/KapoySticky.exe"}}})}};if(!parse(j.dump()).available)throw std::runtime_error("Update release");j["prerelease"]=true;if(parse(j.dump()).available)throw std::runtime_error("Preview exclusion");}
+}
