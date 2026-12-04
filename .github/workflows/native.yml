@@ -43,7 +43,7 @@ jobs:
           $deps = Get-Content native-output/dependencies.txt -Raw
           Write-Host $deps
           if ($deps -match '(?i)(VCRUNTIME|MSVCP[0-9]|hostfxr|coreclr|mscoree)') { throw "External runtime dependency detected" }
-      - name: Note migration and recovery regression tests
+      - name: Note migration, startup selection and recovery regression tests
         shell: pwsh
         run: |
           $p = Start-Process native-output/KapoySticky.exe -ArgumentList '--self-test' -Wait -PassThru
@@ -86,14 +86,14 @@ jobs:
           name: KapoySticky-native-x64
           path: native-output/
           if-no-files-found: error
-      - name: Publish V2.0.1 after verification
+      - name: Publish V2.0.2 after verification
         if: github.ref == 'refs/heads/main'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view v2.0.1 2>$null
+          gh release view v2.0.2 2>$null
           if ($LASTEXITCODE -eq 0) { exit 0 }
           Get-FileHash native-output/KapoySticky.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLowerInvariant())  KapoySticky.exe" } | Set-Content native-output/SHA256.txt
-          gh release create v2.0.1 native-output/KapoySticky.exe native-output/SHA256.txt --target "$env:GITHUB_SHA" --title "Kapoy Sticky V2.0.1 Native Lightweight" --notes "Native C++ Win32 responsiveness update: background disk writes, non-modal autosave failure handling and extended responsiveness tests. Portable build with statically linked CRT. No .NET runtime required. Legacy JSON notes retained. Automated migration, recovery and window icon checks passed. Native menus and checklist text editing differ from WPF; visual parity and image round-trip remain manual. Unsigned executable."
+          gh release create v2.0.2 native-output/KapoySticky.exe native-output/SHA256.txt --target "$env:GITHUB_SHA" --title "Kapoy Sticky V2.0.2 Native Lightweight" --notes "Startup behavior fix: restore visible notes or reopen the most recently opened eligible note without a popup. Includes hidden-note startup regression and extended responsiveness tests. Portable build with statically linked CRT. No .NET runtime required. Legacy JSON notes retained. Automated migration, recovery and window icon checks passed. Native menus and checklist text editing differ from WPF; visual parity and image round-trip remain manual. Unsigned executable."
           if ($LASTEXITCODE -ne 0) { throw "Release failed" }
