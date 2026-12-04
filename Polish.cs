@@ -21,7 +21,7 @@ public static partial class Program {
  static void StyleIcon(Button b,string label){
   if(!Icons.TryGetValue(label,out var data))return;
   var geometry=Geometry.Parse(data);geometry.Freeze();
-  b.Content=new System.Windows.Shapes.Path{Data=geometry,Stroke=Brushes.WhiteSmoke,StrokeThickness=1.7,StrokeStartLineCap=PenLineCap.Round,StrokeEndLineCap=PenLineCap.Round,StrokeLineJoin=PenLineJoin.Round,Width=15,Height=15,Stretch=Stretch.Uniform};
+  b.Content=new System.Windows.Shapes.Path{Data=geometry,Stroke=b.Foreground,StrokeThickness=1.7,StrokeStartLineCap=PenLineCap.Round,StrokeEndLineCap=PenLineCap.Round,StrokeLineJoin=PenLineJoin.Round,Width=15,Height=15,Stretch=Stretch.Uniform};
   b.Width=28;b.Height=28;b.Padding=new Thickness(5);b.ToolTip=label switch{"+"=>"New note","•••"=>"Note details","⌂"=>"Dashboard","×"=>"Close or remove","⋯"=>"More actions","▶ / Ⅱ"=>"Play or pause",_=>label};AutomationProperties.SetName(b,b.ToolTip.ToString());
  }
  static readonly Dictionary<Guid,Action> pendingRich=new();
