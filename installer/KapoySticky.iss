@@ -1,7 +1,7 @@
 [Setup]
 AppId=KapoySticky.Desktop
 AppName=Kapoy Sticky
-AppVersion=1.4.0
+AppVersion=1.5.0
 DefaultDirName={localappdata}\Programs\KapoySticky
 DefaultGroupName=Kapoy Sticky
 PrivilegesRequired=lowest
