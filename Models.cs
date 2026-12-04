@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 public sealed class Note {
  public Guid Id {get;set;}=Guid.NewGuid();
  public string Title {get;set;}="New note";
@@ -26,15 +27,19 @@ public sealed class Note {
  public double FontSize {get;set;}=15;
  public double Opacity {get;set;}=1;
  public double GradientAngle {get;set;}=45;
+ public int Priority {get;set;}
+ public DateTimeOffset? SnoozedUntil {get;set;}
  public bool Pinned {get;set;}=true;
  public List<TaskItem> Tasks {get;set;}=new();
 }
 public sealed class TaskItem { public string Text {get;set;}=""; public bool Done {get;set;} }
+[JsonSerializable(typeof(List<Note>))]
+internal partial class NoteJsonContext : JsonSerializerContext {}
 public sealed class Store {
  public string PathName {get;}
  public Store(string? path=null) { PathName=path??Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"KapoySticky","notes.json"); }
  public List<Note> Load() {
-  foreach(var p in new[]{PathName,PathName+".bak"}) { if(!File.Exists(p))continue; try { return JsonSerializer.Deserialize<List<Note>>(File.ReadAllText(p))??new(); } catch(JsonException){} catch(IOException){} }
+  foreach(var p in new[]{PathName,PathName+".bak"}) { if(!File.Exists(p))continue; try { return JsonSerializer.Deserialize(File.ReadAllBytes(p),NoteJsonContext.Default.ListNote)??new(); } catch(JsonException){} catch(IOException){} }
   return new();
  }
  public static List<Note> ImportLegacy(string path) {
@@ -56,7 +61,7 @@ public sealed class Store {
  public void Save(List<Note> notes) {
   Directory.CreateDirectory(Path.GetDirectoryName(PathName)!);
   var tmp=PathName+".tmp";
-  File.WriteAllText(tmp,JsonSerializer.Serialize(notes,new JsonSerializerOptions{WriteIndented=true}));
+  using(var stream=new FileStream(tmp,FileMode.Create,FileAccess.Write,FileShare.None)){JsonSerializer.Serialize(stream,notes,NoteJsonContext.Default.ListNote);stream.Flush(true);}
   if(File.Exists(PathName)) File.Replace(tmp,PathName,PathName+".bak"); else File.Move(tmp,PathName);
  }
 }
