@@ -1,0 +1,29 @@
+#pragma once
+#include <windows.h>
+#include <shlobj.h>
+#include <wincrypt.h>
+#include <filesystem>
+#include <fstream>
+#include <string>
+#include <stdexcept>
+#include <nlohmann/json.hpp>
+using json=nlohmann::json;
+namespace fs=std::filesystem;
+inline std::wstring wide(const std::string& s){if(s.empty())return {};int n=MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,s.data(),(int)s.size(),nullptr,0);if(!n)throw std::runtime_error("Invalid UTF-8");std::wstring w(n,L'\0');MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,s.data(),(int)s.size(),w.data(),n);return w;}
+inline std::string utf8(const std::wstring& w){if(w.empty())return {};int n=WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,w.data(),(int)w.size(),nullptr,0,nullptr,nullptr);if(!n)throw std::runtime_error("Invalid UTF-16");std::string s(n,'\0');WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,w.data(),(int)w.size(),s.data(),n,nullptr,nullptr);return s;}
+inline std::string str(const json& j,const char* key,const std::string& fallback=""){auto i=j.find(key);return i!=j.end()&&i->is_string()?i->get<std::string>():fallback;}
+inline bool flag(const json& j,const char* key,bool fallback=false){auto i=j.find(key);return i!=j.end()&&i->is_boolean()?i->get<bool>():fallback;}
+inline int num(const json& j,const char* key,int fallback){auto i=j.find(key);if(i==j.end()||!i->is_number())return fallback;double d=i->get<double>();return d>=-100000&&d<=100000?(int)d:fallback;}
+inline std::string b64(const std::string& data){if(data.empty())return {};DWORD n=0;if(!CryptBinaryToStringA((const BYTE*)data.data(),(DWORD)data.size(),CRYPT_STRING_BASE64|CRYPT_STRING_NOCRLF,nullptr,&n))throw std::runtime_error("Base64 encode");std::string out(n,'\0');if(!CryptBinaryToStringA((const BYTE*)data.data(),(DWORD)data.size(),CRYPT_STRING_BASE64|CRYPT_STRING_NOCRLF,out.data(),&n))throw std::runtime_error("Base64 encode");out.resize(n);return out;}
+inline std::string unb64(const std::string& s){if(s.empty())return {};DWORD n=0;if(!CryptStringToBinaryA(s.data(),(DWORD)s.size(),CRYPT_STRING_BASE64,nullptr,&n,nullptr,nullptr))throw std::runtime_error("Base64 decode");std::string out(n,'\0');if(!CryptStringToBinaryA(s.data(),(DWORD)s.size(),CRYPT_STRING_BASE64,(BYTE*)out.data(),&n,nullptr,nullptr))throw std::runtime_error("Base64 decode");out.resize(n);return out;}
+inline std::string newId(){GUID g{};if(FAILED(CoCreateGuid(&g)))throw std::runtime_error("GUID");wchar_t b[40];StringFromGUID2(g,b,40);auto s=utf8(b);return s.substr(1,36);}
+inline json newNote(){return {{"Id",newId()},{"Title","New note"},{"Text",""},{"Color","#F9E4AC"},{"X",100},{"Y",100},{"Width",330},{"Height",310},{"Hidden",false},{"Pinned",true},{"Trashed",false},{"Archived",false},{"Tasks",json::array()}};}
+inline fs::path dataPath(){PWSTR p=nullptr;if(FAILED(SHGetKnownFolderPath(FOLDERID_LocalAppData,0,nullptr,&p)))throw std::runtime_error("LocalAppData");fs::path dir(p);CoTaskMemFree(p);return dir/L"KapoySticky"/L"notes.json";}
+struct StoreNative{
+ fs::path path;json notes=json::array();bool recovered=false;
+ explicit StoreNative(fs::path p):path(std::move(p)){}
+ json read(const fs::path& p){std::ifstream f(p,std::ios::binary);if(!f)throw std::runtime_error("Read");auto j=json::parse(f);if(!j.is_array())throw std::runtime_error("Invalid note array");for(auto& n:j)if(!n.is_object()||str(n,"Id").empty())throw std::runtime_error("Invalid note");return j;}
+ fs::path suffix(const wchar_t* s){auto p=path;p+=s;return p;}
+ void load(){if(!fs::exists(path)&&!fs::exists(suffix(L".bak")))return;try{notes=read(path);return;}catch(...){}notes=read(suffix(L".bak"));recovered=true;}
+ void save(){fs::create_directories(path.parent_path());auto tmp=suffix(L".native.tmp");auto data=notes.dump(-1,' ',false,json::error_handler_t::strict);if(data.size()>0xffffffffu)throw std::runtime_error("Notes too large");HANDLE f=CreateFileW(tmp.c_str(),GENERIC_WRITE,0,nullptr,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,nullptr);if(f==INVALID_HANDLE_VALUE)throw std::runtime_error("Open temporary file");DWORD written=0;BOOL ok=WriteFile(f,data.data(),(DWORD)data.size(),&written,nullptr)&&written==data.size()&&FlushFileBuffers(f);CloseHandle(f);if(!ok)throw std::runtime_error("Write failed");if(fs::exists(path)){auto backup=suffix(recovered?L".corrupt":L".bak");if(!ReplaceFileW(path.c_str(),tmp.c_str(),backup.c_str(),0,nullptr,nullptr))throw std::runtime_error("Replace failed");}else if(!MoveFileExW(tmp.c_str(),path.c_str(),MOVEFILE_WRITE_THROUGH))throw std::runtime_error("Move failed");recovered=false;}
+};
