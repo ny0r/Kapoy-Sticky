@@ -32,12 +32,13 @@ public static partial class Program {
   save=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(600)}; save.Tick+=(_,_)=>{save.Stop(); Persist();};
   tray=new Forms.NotifyIcon{Icon=BrandTrayIcon(),Text="Kapoy Sticky",Visible=true};
   var menu=new Forms.ContextMenuStrip();
-  menu.Items.Add("New note",null,(_,_)=>NewNote());menu.Items.Add("Notes list",null,(_,_)=>Dashboard());menu.Items.Add("Start with Windows",null,(_,_)=>ToggleStartup());menu.Items.Add("Check for updates",null,async (_,_)=>await CheckUpdates(true));menu.Items.Add("Exit",null,(_,_)=>{save.Stop();Persist();tray.Dispose();hotkeys?.Dispose();app.Shutdown();});
+  menu.Items.Add("New note",null,(_,_)=>NewNote());menu.Items.Add("Notes list",null,(_,_)=>Dashboard());menu.Items.Add("Start with Windows",null,(_,_)=>ToggleStartup());menu.Items.Add("Check for updates",null,async (_,_)=>await CheckUpdates(true));menu.Items.Add("Exit",null,(_,_)=>{exiting=true;save.Stop();Persist();tray.Dispose();hotkeys?.Dispose();app.Shutdown();});
   tray.ContextMenuStrip=menu; tray.DoubleClick+=(_,_)=>Dashboard();
   foreach(var n in notes.Where(n=>!n.Hidden&&!n.Archived&&!n.Trashed))Show(n); if(notes.Count==0)NewNote();else if(windows.Count==0)Dashboard();
   hotkeys=new Hotkeys(); if(preferences.UpdateChecks)_=CheckUpdates(false);
   app.Run();
  }
+ static bool exiting;
  static Hotkeys? hotkeys;
  static void SelfTest(){
   TestProductivity();TestPolish();TestDesktop();TestIntelligence();TestCozy();TestBranding();TestSimpleNotes();
