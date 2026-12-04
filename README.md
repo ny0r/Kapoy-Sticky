@@ -1,11 +1,15 @@
 # Kapoy Sticky
 Native offline sticky notes for Windows, built with C# and WPF (.NET 10).
+## V1.1 Cozy Desktop
+Borderless notes, rounded chrome, fade-in animation, gradient option, rich text (bold/italic/underline), hidden notes, monitor-aware placement (system DPI), focus island, optional Windows startup, and GitHub update notifications. Global shortcuts: Ctrl+Alt+N (new), Ctrl+Alt+D (dashboard), Ctrl+Alt+F (focus). Update checks use GitHub only; notes remain local.
 ## Download
+[Official releases](https://github.com/ny0r/Kapoy-Sticky/releases)
+
 Open the repository Actions tab, select a successful Windows build, and download the KapoySticky-win-x64 artifact. Extract and run KapoySticky.exe. No .NET installation is required for the self-contained build.
 ## Features
 Resizable floating notes, pinning, eight colors and moods, editable checklists, search dashboard, tray menu, focus/break timer, automatic local saving and backup recovery.
 ## Data
-Stored in %LOCALAPPDATA%/KapoySticky/notes.json. Previous PowerShell notes are not imported automatically; original data is left untouched.
+Stored in %LOCALAPPDATA%/KapoySticky/notes.json. Previous PowerShell notes are imported once by ID; original data is left untouched.
 ## Development
 On Windows with .NET 10 SDK: dotnet run. Publish: dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true.
 ## Testing
