@@ -60,7 +60,8 @@ public static class Program {
   if(dashboard!=null){dashboard.Activate();return;}
   var w=new Window{Title="Kapoy Sticky • Notes",Width=440,Height=500,Background=new SolidColorBrush(Color.FromRgb(25,25,29)),Foreground=Brushes.White};dashboard=w;
   var panel=new DockPanel{Margin=new Thickness(16)};var bar=new StackPanel();DockPanel.SetDock(bar,Dock.Top);panel.Children.Add(bar);
-  bar.Children.Add(Btn("New sticky note",()=>{NewNote();Refresh();}));bar.Children.Add(Btn("Focus timer",Focus));var search=new TextBox{Margin=new Thickness(2),ToolTip="Search notes"};bar.Children.Add(search);var list=new StackPanel();panel.Children.Add(new ScrollViewer{Content=list});
+  var search=new TextBox{Margin=new Thickness(2),ToolTip="Search notes"};bar.Children.Add(search);var list=new StackPanel();panel.Children.Add(new ScrollViewer{Content=list});
+  bar.Children.Add(Btn("New sticky note",()=>{NewNote();Refresh();}));bar.Children.Add(Btn("Focus timer",Focus));
   void Refresh(){list.Children.Clear();foreach(var n in notes.Where(x=>(x.Title+" "+x.Text+" "+string.Join(" ",x.Tasks.Select(t=>t.Text))).Contains(search.Text,StringComparison.OrdinalIgnoreCase)))list.Children.Add(Btn(n.Title+" — "+n.Mood,()=>Show(n)));}
   search.TextChanged+=(_,_)=>Refresh();w.Activated+=(_,_)=>Refresh();w.Closed+=(_,_)=>dashboard=null;w.Content=panel;Refresh();w.Show();
  }
