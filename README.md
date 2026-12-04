@@ -26,6 +26,8 @@ Native x64 Win32 C++ implementation in native/. Static CRT, no .NET runtime at l
 Open previously visible notes directly, or reopen the most recently opened non-archived, non-trashed note when all are hidden. Older notes without opening timestamps use last array entry as fallback. Empty storage creates one blank note; archive/trash-only storage stays in the tray without a popup. Notes list remains available manually. Native stability and size checks are retained.
 ## V2.0.3 UI Polish & Stability (verification pending)
 Borderless rounded native notes, cascading placement, searchable pastel note cards, Windows Jump List tasks, tray actions, and persistent default color/pinning settings. Safe legacy restoration defaults to plain text; original legacy rich-text payload is retained on migration. Embedded pictures and exact formatting parity require manual validation. Extended 30-second multi-note responsiveness smoke test.
+## V2.0.4 List-first startup and diagnostics
+Normal launch opens the Notes List without creating or restoring any sticky note automatically. Explicit taskbar actions retain their behavior. Rounded window regions are updated only when dimensions change. Local diagnostics.log records UI stages and heartbeat stalls without note contents. Freeze root cause remains under investigation.
 ## Download
 [Official releases](https://github.com/ny0r/Kapoy-Sticky/releases)
 
