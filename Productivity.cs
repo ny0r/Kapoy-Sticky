@@ -16,7 +16,7 @@ public static partial class Program {
  static bool ValidColor(string value)=>value!=null&&System.Text.RegularExpressions.Regex.IsMatch(value,@"^#[0-9a-fA-F]{6}$");
  static string EndColor(string value){var c=(Color)ColorConverter.ConvertFromString(value);return Color.FromRgb((byte)(c.R*.8),(byte)(c.G*.8),(byte)(c.B*.8)).ToString().Remove(1,2);}
  static bool Matches(Note n,int filter,string query)=> (filter switch{0=>!n.Archived&&!n.Trashed,1=>n.Favorite&&!n.Archived&&!n.Trashed,2=>n.Archived&&!n.Trashed,3=>n.Trashed,_=>true}) && (query.Length==0||n.Title.Contains(query,StringComparison.OrdinalIgnoreCase)||n.Text.Contains(query,StringComparison.OrdinalIgnoreCase)||n.Folder.Contains(query,StringComparison.OrdinalIgnoreCase)||n.Tags.Contains(query,StringComparison.OrdinalIgnoreCase)||n.Tasks.Any(t=>t.Text.Contains(query,StringComparison.OrdinalIgnoreCase)));
- static Window Dialog(string title,double width=440,double height=520)=>new Window{Title=title,Width=width,Height=height,Background=CozySurface,Foreground=CozyInk,FontFamily=new FontFamily("Segoe UI"),WindowStartupLocation=WindowStartupLocation.CenterScreen,Topmost=true};
+ static Window Dialog(string title,double width=440,double height=520)=>new Window{Icon=BrandWindowIcon(),Title=title,Width=width,Height=height,Background=CozySurface,Foreground=CozyInk,FontFamily=new FontFamily("Segoe UI"),WindowStartupLocation=WindowStartupLocation.CenterScreen,Topmost=true};
  static void Themes(Note n,Action paint){
   var w=Dialog("Kapoy • Themes",480,560);var root=new StackPanel{Margin=new Thickness(12)};var grid=new WrapPanel();root.Children.Add(grid);
   var old=(n.Color,n.GradientEnd,n.Gradient);bool applied=false;
