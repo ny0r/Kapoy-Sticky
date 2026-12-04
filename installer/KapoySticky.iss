@@ -1,7 +1,7 @@
 [Setup]
 AppId=KapoySticky.Desktop
 AppName=Kapoy Sticky
-AppVersion=1.5.0
+AppVersion=1.5.1
 DefaultDirName={localappdata}\Programs\KapoySticky
 DefaultGroupName=Kapoy Sticky
 PrivilegesRequired=lowest
@@ -13,14 +13,15 @@ OutputDir=..\installer-output
 OutputBaseFilename=KapoySticky-Setup
 Compression=lzma2
 SolidCompression=yes
+SetupIconFile=..\assets\kapoy.ico
 UninstallDisplayIcon={app}\KapoySticky.exe
 [Files]
 Source: "..\publish\KapoySticky.exe"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]
-Name: "{group}\Kapoy Sticky"; Filename: "{app}\KapoySticky.exe"
+Name: "{group}\Kapoy Sticky"; Filename: "{app}\KapoySticky.exe"; IconFilename: "{app}\KapoySticky.exe"
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
 [Icons]
-Name: "{autodesktop}\Kapoy Sticky"; Filename: "{app}\KapoySticky.exe"; Tasks: desktopicon
+Name: "{autodesktop}\Kapoy Sticky"; Filename: "{app}\KapoySticky.exe"; Tasks: desktopicon; IconFilename: "{app}\KapoySticky.exe"
 [Run]
 Filename: "{app}\KapoySticky.exe"; Description: "Launch Kapoy Sticky"; Flags: nowait postinstall skipifsilent
