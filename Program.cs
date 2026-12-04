@@ -41,7 +41,7 @@ public static partial class Program {
  static bool exiting;
  static Hotkeys? hotkeys;
  static void SelfTest(){
-  TestProductivity();TestPolish();TestDesktop();TestIntelligence();TestCozy();TestBranding();TestSimpleNotes();
+  TestProductivity();TestPolish();TestDesktop();TestIntelligence();TestCozy();TestBranding();TestSimpleNotes();TestCornerCompanions();
   var dir=Path.Combine(Path.GetTempPath(),"KapoyStickyTest-"+Guid.NewGuid()); var s=new Store(Path.Combine(dir,"notes.json"));
   try { var n=new Note{Text="Unicode ☺",Tasks=new(){new TaskItem{Text="test",Done=true}}};s.Save(new(){n});var copy=s.Load().Single();if(copy.Id!=n.Id||copy.Text!=n.Text||!copy.Tasks.Single().Done)throw new Exception("Roundtrip failed"); n.Text="Changed";s.Save(new(){n});File.WriteAllText(s.PathName,"broken");if(s.Load().Single().Text!="Unicode ☺")throw new Exception("Backup recovery failed"); var legacy=Path.Combine(dir,"legacy.json");File.WriteAllText(legacy,JsonSerializer.Serialize(new[]{new{id=n.Id.ToString(),title="Legacy",body="☑ Task",kind="checklist",color=7,mood=1,x=-500,w=300,hidden=true}}));var imported=Store.ImportLegacy(legacy).Single();if(imported.Id!=n.Id||!imported.Hidden||!imported.Tasks.Single().Done||imported.X!=-500)throw new Exception("Legacy migration failed"); } finally {Directory.Delete(dir,true);}
  }
@@ -76,10 +76,10 @@ public static partial class Program {
   }catch(Exception e){MessageBox.Show(e.Message);}
  }
  static async System.Threading.Tasks.Task CheckUpdates(bool manual){
-  try{using var client=new HttpClient{Timeout=TimeSpan.FromMinutes(5)};client.DefaultRequestHeaders.UserAgent.ParseAdd("KapoySticky/1.6.0");
+  try{using var client=new HttpClient{Timeout=TimeSpan.FromMinutes(5)};client.DefaultRequestHeaders.UserAgent.ParseAdd("KapoySticky/1.6.1");
    using var doc=JsonDocument.Parse(await client.GetStringAsync("https://api.github.com/repos/ny0r/Kapoy-Sticky/releases/latest"));
    var tag=doc.RootElement.GetProperty("tag_name").GetString();
-   if(Version.TryParse(tag?.TrimStart('v'),out var latest)&&latest>new Version(1,6,0)){
+   if(Version.TryParse(tag?.TrimStart('v'),out var latest)&&latest>new Version(1,6,1)){
     if(MessageBox.Show("Version "+latest+" is available. Download and verify the update?","Kapoy Sticky",MessageBoxButton.YesNo)==MessageBoxResult.Yes)await DownloadUpdate(client,latest);
    }else if(manual)MessageBox.Show("No newer release found.");
   }catch(Exception e){if(manual)MessageBox.Show("Update check unavailable: "+e.Message);}
