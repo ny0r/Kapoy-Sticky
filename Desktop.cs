@@ -11,6 +11,7 @@ public sealed class DesktopSettings {
  public int FocusMinutes {get;set;}=25;
  public int BreakMinutes {get;set;}=5;
  public string DefaultColor {get;set;}="#F8DFA8";
+ public bool DarkMode {get;set;}
  public bool Animations {get;set;}=true;
  public bool UpdateChecks {get;set;}=true;
  public bool StartIsland {get;set;}
@@ -44,9 +45,9 @@ public static partial class Program {
   var w=Dialog("Personalization",480,600);var p=new StackPanel{Margin=new Thickness(16)};
   TextBox Field(string title,string value){p.Children.Add(new TextBlock{Text=title,Margin=new Thickness(4,8,4,2)});var t=new TextBox{Text=value,Margin=new Thickness(4)};p.Children.Add(t);return t;}
   var focus=Field("Focus minutes (1–180)",preferences.FocusMinutes.ToString());var rest=Field("Break minutes (1–60)",preferences.BreakMinutes.ToString());var color=Field("Default note color (#RRGGBB)",preferences.DefaultColor);
-  CheckBox Flag(string name,bool value){var b=new CheckBox{Content=name,IsChecked=value,Foreground=Brushes.WhiteSmoke,Margin=new Thickness(4,8,4,4)};p.Children.Add(b);return b;}
-  var animate=Flag("Window animations",preferences.Animations);var updates=Flag("Check GitHub for updates on launch",preferences.UpdateChecks);var start=Flag("Show focus island on launch",preferences.StartIsland);
-  p.Children.Add(Btn("Save preferences",()=>{if(!int.TryParse(focus.Text,out int f)||f<1||f>180||!int.TryParse(rest.Text,out int r)||r<1||r>60||!ValidColor(color.Text)){MessageBox.Show("Check the minutes and color values.");return;}preferences.FocusMinutes=f;preferences.BreakMinutes=r;preferences.DefaultColor=color.Text;preferences.Animations=animate.IsChecked==true;preferences.UpdateChecks=updates.IsChecked==true;preferences.StartIsland=start.IsChecked==true;SavePreferences();w.Close();}));
+  CheckBox Flag(string name,bool value){var b=new CheckBox{Content=name,IsChecked=value,Foreground=CozyInk,Margin=new Thickness(4,8,4,4)};p.Children.Add(b);return b;}
+  var dark=Flag("Dark mode (applies to newly opened windows)",preferences.DarkMode);var animate=Flag("Window animations",preferences.Animations);var updates=Flag("Check GitHub for updates on launch",preferences.UpdateChecks);var start=Flag("Show focus island on launch",preferences.StartIsland);
+  p.Children.Add(Btn("Save preferences",()=>{if(!int.TryParse(focus.Text,out int f)||f<1||f>180||!int.TryParse(rest.Text,out int r)||r<1||r>60||!ValidColor(color.Text)){MessageBox.Show("Check the minutes and color values.");return;}preferences.FocusMinutes=f;preferences.BreakMinutes=r;preferences.DefaultColor=color.Text;preferences.DarkMode=dark.IsChecked==true;preferences.Animations=animate.IsChecked==true;preferences.UpdateChecks=updates.IsChecked==true;preferences.StartIsland=start.IsChecked==true;SavePreferences();w.Close();}));
   p.Children.Add(Btn("Windows startup",ToggleStartup));p.Children.Add(Btn("Create Start menu shortcut",CreateShortcut));w.Content=new ScrollViewer{Content=p};w.ShowDialog();
  }
  static void CreateShortcut(){
@@ -55,7 +56,7 @@ public static partial class Program {
  static void RecordFocus(int minutes){var day=DateTime.Today.ToString("yyyy-MM-dd");preferences.FocusByDay[day]=preferences.FocusByDay.GetValueOrDefault(day)+minutes;SavePreferences();}
  static void Analytics(){
   var w=Dialog("Productivity overview",480,540);var p=new StackPanel{Margin=new Thickness(16)};var active=notes.Where(Active).ToList();var tasks=active.SelectMany(n=>n.Tasks).ToList();int done=tasks.Count(t=>t.Done);
-  void Metric(string label,int value){p.Children.Add(new TextBlock{Text=value.ToString(),FontSize=26,FontWeight=FontWeights.SemiBold,Margin=new Thickness(4,10,4,0)});p.Children.Add(new TextBlock{Text=label,Foreground=Brushes.LightGray,Margin=new Thickness(4,0,4,8)});}
+  void Metric(string label,int value){p.Children.Add(new TextBlock{Text=value.ToString(),FontSize=26,FontWeight=FontWeights.SemiBold,Margin=new Thickness(4,10,4,0)});p.Children.Add(new TextBlock{Text=label,Foreground=CozyMuted,Margin=new Thickness(4,0,4,8)});}
   Metric("Active notes",active.Count);Metric("Completed checklist items",done);Metric("Remaining checklist items",tasks.Count-done);Metric("Focus minutes in the last 7 days",Enumerable.Range(0,7).Sum(i=>preferences.FocusByDay.GetValueOrDefault(DateTime.Today.AddDays(-i).ToString("yyyy-MM-dd"))));
   p.Children.Add(new TextBlock{Text="Focus history • minutes",Margin=new Thickness(4,10,4,4)});
   for(int i=6;i>=0;i--){var day=DateTime.Today.AddDays(-i);int mins=preferences.FocusByDay.GetValueOrDefault(day.ToString("yyyy-MM-dd"));p.Children.Add(new TextBlock{Text=day.ToString("ddd MMM d")+"   "+mins,Margin=new Thickness(4)});}
