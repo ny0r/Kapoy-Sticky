@@ -1,0 +1,13 @@
+#pragma once
+#include <windows.h>
+#include <gdiplus.h>
+namespace CozyUI {
+using namespace Gdiplus;
+inline Color cream(255,249,246,239), white(255,255,254,252), ink(255,55,43,36), muted(255,129,117,105), border(255,229,221,210), orange(255,255,151,54), coral(255,255,111,73);
+inline void rounded(Graphics& g,RectF r,float radius,Brush& brush,Pen* outline=nullptr){
+ if(r.Width<=0||r.Height<=0)return;float d=(std::min)(radius*2,(std::min)(r.Width,r.Height));GraphicsPath p;p.AddArc(r.X,r.Y,d,d,180,90);p.AddArc(r.GetRight()-d,r.Y,d,d,270,90);p.AddArc(r.GetRight()-d,r.GetBottom()-d,d,d,0,90);p.AddArc(r.X,r.GetBottom()-d,d,d,90,90);p.CloseFigure();g.FillPath(&brush,&p);if(outline)g.DrawPath(outline,&p);
+}
+inline void text(Graphics& g,const wchar_t* s,RectF r,float size=15,bool bold=false,Color c=ink,bool centered=false){FontFamily family(L"Segoe UI");Font f(&family,size,bold?FontStyleBold:FontStyleRegular,UnitPixel);SolidBrush b(c);StringFormat fmt;fmt.SetAlignment(centered?StringAlignmentCenter:StringAlignmentNear);fmt.SetLineAlignment(StringAlignmentCenter);fmt.SetTrimming(StringTrimmingEllipsisCharacter);fmt.SetFormatFlags(StringFormatFlagsNoWrap);g.DrawString(s,-1,&f,r,&fmt,&b);}
+inline void button(HDC dc,RECT r,const wchar_t* label,bool primary,bool active,bool down,bool focus){Graphics g(dc);g.SetSmoothingMode(SmoothingModeAntiAlias);SolidBrush bg(cream);g.FillRectangle(&bg,r.left,r.top,r.right-r.left,r.bottom-r.top);RectF box((float)r.left+1,(float)r.top+1,(float)(r.right-r.left-2),(float)(r.bottom-r.top-2));Pen p(active?Color(255,242,164,93):border,1);if(primary){LinearGradientBrush b(box,down?coral:orange,coral,LinearGradientModeHorizontal);rounded(g,box,12,b);}else{SolidBrush b(down?Color(255,245,224,198):active?Color(255,255,239,219):white);rounded(g,box,10,b,&p);}text(g,label,box,14,true,primary?Color::White:ink,true);if(focus){Pen f(Color(255,196,116,46),1);f.SetDashStyle(DashStyleDot);g.DrawRectangle(&f,box.X+4,box.Y+4,box.Width-8,box.Height-8);}}
+inline void paintButton(const DRAWITEMSTRUCT* d,bool primary=false,bool active=false){wchar_t s[256]{};GetWindowTextW(d->hwndItem,s,256);button(d->hDC,d->rcItem,s,primary,active,(d->itemState&ODS_SELECTED)!=0,(d->itemState&ODS_FOCUS)!=0);}
+}
