@@ -28,6 +28,8 @@ Open previously visible notes directly, or reopen the most recently opened non-a
 Borderless rounded native notes, cascading placement, searchable pastel note cards, Windows Jump List tasks, tray actions, and persistent default color/pinning settings. Safe legacy restoration defaults to plain text; original legacy rich-text payload is retained on migration. Embedded pictures and exact formatting parity require manual validation. Extended 30-second multi-note responsiveness smoke test.
 ## V2.0.4 List-first startup and diagnostics
 Normal launch opens the Notes List without creating or restoring any sticky note automatically. Explicit taskbar actions retain their behavior. Rounded window regions are updated only when dimensions change. Local diagnostics.log records UI stages and heartbeat stalls without note contents. Freeze root cause remains under investigation.
+## V2.1 Cozy Companion (development)
+Native cream dashboard with title/text/tag search, filters, pastel cards, eight independent expressive moods, companion creation with live preview, persistent default settings and existing local note storage. No Pro features or subscription limits. Legacy formatting recovery and desktop freeze diagnosis remain under investigation.
 ## Download
 [Official releases](https://github.com/ny0r/Kapoy-Sticky/releases)
 
