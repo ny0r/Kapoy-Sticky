@@ -7,7 +7,12 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <Nullable>enable</Nullable>
     <AssemblyName>KapoySticky</AssemblyName>
-    <Version>1.5.0</Version>
+    <ApplicationIcon>assets/kapoy.ico</ApplicationIcon>
+    <Version>1.5.1</Version>
   </PropertyGroup>
   <ItemGroup><Compile Remove="publish/**;installer-output/**" /></ItemGroup>
+  <ItemGroup><EmbeddedResource Include="assets/kapoy.ico" LogicalName="KapoySticky.BrandIcon" /></ItemGroup>
+  <Target Name="GenerateBrandIcon" BeforeTargets="PrepareForBuild" Condition="'$(OS)' == 'Windows_NT'" Inputs="assets/kapoy.svg;tools/New-Icon.ps1" Outputs="assets/kapoy.ico">
+    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -File &quot;$(MSBuildProjectDirectory)\tools\New-Icon.ps1&quot;" />
+  </Target>
 </Project>
