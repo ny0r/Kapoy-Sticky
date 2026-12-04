@@ -12,6 +12,9 @@ public sealed class Note {
  public double Y {get;set;}=100;
  public double Width {get;set;}=300;
  public double Height {get;set;}=260;
+ public string? RichText {get;set;}
+ public bool Hidden {get;set;}
+ public bool Gradient {get;set;}
  public bool Pinned {get;set;}=true;
  public List<TaskItem> Tasks {get;set;}=new();
 }
@@ -22,6 +25,22 @@ public sealed class Store {
  public List<Note> Load() {
   foreach(var p in new[]{PathName,PathName+".bak"}) { if(!File.Exists(p))continue; try { return JsonSerializer.Deserialize<List<Note>>(File.ReadAllText(p))??new(); } catch(JsonException){} catch(IOException){} }
   return new();
+ }
+ public static List<Note> ImportLegacy(string path) {
+  var result=new List<Note>();
+  using var doc=JsonDocument.Parse(File.ReadAllText(path));
+  var colors=new[]{"#FBE2A8","#F5C5D4","#D8C9F4","#C9E9D5","#C9DFF6","#FFD2B5","#F4EBCD","#30313B"};
+  var moods=new[]{"☺","♡","✿","☀","☾","★","•","☁"};
+  foreach(var e in doc.RootElement.EnumerateArray()){
+   string S(string k,string d="")=>e.TryGetProperty(k,out var v)&&v.ValueKind==JsonValueKind.String?v.GetString()??d:d;
+   double N(string k,double d)=>e.TryGetProperty(k,out var v)&&v.TryGetDouble(out var x)?x:d;
+   bool B(string k)=>e.TryGetProperty(k,out var v)&&v.ValueKind==JsonValueKind.True;
+   if(!Guid.TryParse(S("id"),out var id))continue;
+   var n=new Note{Id=id,Title=S("title","New note"),Text=S("body"),Color=colors[Math.Clamp((int)N("color",0),0,7)],Mood=moods[Math.Clamp((int)N("mood",0),0,7)],X=N("x",100),Y=N("y",100),Width=N("w",290),Height=N("h",240),Pinned=B("pin"),Hidden=B("hidden")};
+   if(S("kind")=="checklist"){foreach(var line in n.Text.Split('\n')){var t=line.Trim();if(t.StartsWith("☐")||t.StartsWith("☑"))n.Tasks.Add(new TaskItem{Text=t.Substring(1).Trim(),Done=t.StartsWith("☑")});}}
+   result.Add(n);
+  }
+  return result;
  }
  public void Save(List<Note> notes) {
   Directory.CreateDirectory(Path.GetDirectoryName(PathName)!);
