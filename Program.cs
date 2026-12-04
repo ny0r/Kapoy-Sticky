@@ -32,7 +32,7 @@ public static partial class Program {
   save=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(600)}; save.Tick+=(_,_)=>{save.Stop(); Persist();};
   tray=new Forms.NotifyIcon{Icon=System.Drawing.SystemIcons.Application,Text="Kapoy Sticky",Visible=true};
   var menu=new Forms.ContextMenuStrip();
-  menu.Items.Add("New note",null,(_,_)=>NewNote()); menu.Items.Add("Notes dashboard",null,(_,_)=>Dashboard()); menu.Items.Add("Focus timer",null,(_,_)=>Focus()); menu.Items.Add("Planner",null,(_,_)=>Planner()); menu.Items.Add("Desktop widgets",null,(_,_)=>DesktopManager());menu.Items.Add("Personalization",null,(_,_)=>Settings());menu.Items.Add("Analytics",null,(_,_)=>Analytics()); menu.Items.Add("Start with Windows",null,(_,_)=>ToggleStartup()); menu.Items.Add("Check for updates",null,async (_,_)=>await CheckUpdates(true)); menu.Items.Add("Exit",null,(_,_)=>{save.Stop();Persist();tray.Dispose();hotkeys?.Dispose();app.Shutdown();});
+  menu.Items.Add("New note",null,(_,_)=>NewNote());menu.Items.Add("Quick capture",null,(_,_)=>QuickCapture());menu.Items.Add("Task widget",null,(_,_)=>TaskWidget());menu.Items.Add("Reminder center",null,(_,_)=>ReminderCenter()); menu.Items.Add("Notes dashboard",null,(_,_)=>Dashboard()); menu.Items.Add("Focus timer",null,(_,_)=>Focus()); menu.Items.Add("Planner",null,(_,_)=>Planner()); menu.Items.Add("Desktop widgets",null,(_,_)=>DesktopManager());menu.Items.Add("Personalization",null,(_,_)=>Settings());menu.Items.Add("Analytics",null,(_,_)=>Analytics()); menu.Items.Add("Start with Windows",null,(_,_)=>ToggleStartup()); menu.Items.Add("Check for updates",null,async (_,_)=>await CheckUpdates(true)); menu.Items.Add("Exit",null,(_,_)=>{save.Stop();Persist();tray.Dispose();hotkeys?.Dispose();app.Shutdown();});
   tray.ContextMenuStrip=menu; tray.DoubleClick+=(_,_)=>Dashboard();
   foreach(var n in notes.Where(n=>!n.Hidden&&!n.Archived&&!n.Trashed))Show(n); if(notes.Count==0)NewNote();
   hotkeys=new Hotkeys(); StartReminderTimer(); if(preferences.StartIsland)Focus();if(preferences.UpdateChecks)_=CheckUpdates(false);
@@ -40,7 +40,7 @@ public static partial class Program {
  }
  static Hotkeys? hotkeys;
  static void SelfTest(){
-  TestProductivity();TestPolish();TestDesktop();
+  TestProductivity();TestPolish();TestDesktop();TestIntelligence();
   var dir=Path.Combine(Path.GetTempPath(),"KapoyStickyTest-"+Guid.NewGuid()); var s=new Store(Path.Combine(dir,"notes.json"));
   try { var n=new Note{Text="Unicode ☺",Tasks=new(){new TaskItem{Text="test",Done=true}}};s.Save(new(){n});var copy=s.Load().Single();if(copy.Id!=n.Id||copy.Text!=n.Text||!copy.Tasks.Single().Done)throw new Exception("Roundtrip failed"); n.Text="Changed";s.Save(new(){n});File.WriteAllText(s.PathName,"broken");if(s.Load().Single().Text!="Unicode ☺")throw new Exception("Backup recovery failed"); var legacy=Path.Combine(dir,"legacy.json");File.WriteAllText(legacy,JsonSerializer.Serialize(new[]{new{id=n.Id.ToString(),title="Legacy",body="☑ Task",kind="checklist",color=7,mood=1,x=-500,w=300,hidden=true}}));var imported=Store.ImportLegacy(legacy).Single();if(imported.Id!=n.Id||!imported.Hidden||!imported.Tasks.Single().Done||imported.X!=-500)throw new Exception("Legacy migration failed"); } finally {Directory.Delete(dir,true);}
  }
@@ -83,14 +83,14 @@ public static partial class Program {
  static Brush TextColor(this DockPanel p,string color)=>IsDark(color)?Brushes.WhiteSmoke:Brushes.Black;
  static void Dashboard(){
   if(dashboard!=null){dashboard.Activate();return;}
-  var w=new Window{Title="Kapoy Sticky • Notes",Width=640,Height=620,Background=new SolidColorBrush(Color.FromRgb(25,25,29)),Foreground=Brushes.White};dashboard=w;
+  var w=new Window{Title="Kapoy Sticky • Notes",Width=760,Height=650,Background=Brushes.Black,Foreground=Brushes.White};dashboard=w;
   var panel=new DockPanel{Margin=new Thickness(16)};var bar=new StackPanel();DockPanel.SetDock(bar,Dock.Top);panel.Children.Add(bar);
   var search=new TextBox{Margin=new Thickness(2),ToolTip="Search notes, folders and tags"};bar.Children.Add(search);var filter=new ComboBox{ItemsSource=new[]{"Active","Favorites","Archived","Trash","All"},SelectedIndex=0,Margin=new Thickness(2)};bar.Children.Add(filter);var list=new StackPanel();panel.Children.Add(new ScrollViewer{Content=list});
-  var actions=new WrapPanel();bar.Children.Add(actions);var heading=new TextBlock{Text="Your workspace",FontSize=24,FontWeight=FontWeights.SemiBold,Margin=new Thickness(4,0,4,8)};bar.Children.Insert(0,heading);actions.Children.Add(Btn("Desktop widgets",DesktopManager));actions.Children.Add(Btn("Personalization",Settings));actions.Children.Add(Btn("Analytics",Analytics));actions.Children.Add(Btn("New sticky note",()=>{NewNote();Refresh();}));actions.Children.Add(Btn("Focus timer",Focus));actions.Children.Add(Btn("Planner",Planner));actions.Children.Add(Btn("Export notes",ExportNotes));actions.Children.Add(Btn("Import notes",()=>{ImportNotes();Refresh();}));actions.Children.Add(Btn("Windows startup",ToggleStartup));actions.Children.Add(Btn("Check updates",async ()=>await CheckUpdates(true)));
-  void Refresh(){FlushRich();list.Children.Clear();foreach(var n in notes.Where(x=>Matches(x,filter.SelectedIndex,search.Text)).OrderByDescending(x=>x.Favorite).ThenBy(x=>x.Folder).ThenBy(x=>x.Title)){
+  var actions=new WrapPanel();bar.Children.Add(actions);var summary=new TextBlock{Foreground=Brushes.LightGray,Margin=new Thickness(4,4,4,8)};bar.Children.Add(summary);var heading=new TextBlock{Text="Your workspace",FontSize=24,FontWeight=FontWeights.SemiBold,Margin=new Thickness(4,0,4,8)};bar.Children.Insert(0,heading);actions.Children.Add(Btn("Quick capture",QuickCapture));actions.Children.Add(Btn("Task widget",TaskWidget));actions.Children.Add(Btn("Reminders",ReminderCenter));actions.Children.Add(Btn("Desktop widgets",DesktopManager));actions.Children.Add(Btn("Personalization",Settings));actions.Children.Add(Btn("Analytics",Analytics));actions.Children.Add(Btn("New sticky note",()=>{NewNote();Refresh();}));actions.Children.Add(Btn("Focus timer",Focus));actions.Children.Add(Btn("Planner",Planner));actions.Children.Add(Btn("Export notes",ExportNotes));actions.Children.Add(Btn("Import notes",()=>{ImportNotes();Refresh();}));actions.Children.Add(Btn("Windows startup",ToggleStartup));actions.Children.Add(Btn("Check updates",async ()=>await CheckUpdates(true)));
+  void Refresh(){FlushRich();summary.Text=notes.Count(Active)+" active notes • "+notes.Where(Active).Sum(n=>n.Tasks.Count(t=>!t.Done))+" pending tasks";list.Children.Clear();foreach(var n in notes.Where(x=>Matches(x,filter.SelectedIndex,search.Text)).OrderByDescending(x=>x.Favorite).ThenByDescending(x=>x.Priority).ThenBy(x=>x.Folder).ThenBy(x=>x.Title)){
    var row=new DockPanel{Margin=new Thickness(0,3,0,3)};
    var detail=Btn("Details",()=>{NoteDetails(n);Refresh();});DockPanel.SetDock(detail,Dock.Right);row.Children.Add(detail);
-   var open=Btn((n.Favorite?"★ ":"")+n.Title+" · "+n.Folder+" "+n.Mood,()=>{if(n.Archived||n.Trashed){n.Archived=n.Trashed=false;Changed();Refresh();}Show(n);});row.Children.Add(open);list.Children.Add(new Border{Background=new SolidColorBrush(Color.FromRgb(34,34,40)),CornerRadius=new CornerRadius(8),Padding=new Thickness(5),Margin=new Thickness(0,2,0,2),Child=row});
+   var open=Btn((n.Priority>0?"! ":"")+(n.Favorite?"★ ":"")+n.Title+" · "+n.Folder+" "+n.Mood,()=>{if(n.Archived||n.Trashed){n.Archived=n.Trashed=false;Changed();Refresh();}Show(n);});row.Children.Add(open);list.Children.Add(new Border{Background=new SolidColorBrush(Color.FromRgb(20,20,24)),CornerRadius=new CornerRadius(8),Padding=new Thickness(5),Margin=new Thickness(0,2,0,2),Child=row});
   }}
   var searchDelay=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(180)};searchDelay.Tick+=(_,_)=>{searchDelay.Stop();Refresh();};filter.SelectionChanged+=(_,_)=>Refresh();search.TextChanged+=(_,_)=>{searchDelay.Stop();searchDelay.Start();};w.Activated+=(_,_)=>Refresh();w.Closed+=(_,_)=>{searchDelay.Stop();dashboard=null;};w.Content=panel;Refresh();w.Show();
  }
@@ -118,10 +118,10 @@ public static partial class Program {
   }catch(Exception e){MessageBox.Show(e.Message);}
  }
  static async System.Threading.Tasks.Task CheckUpdates(bool manual){
-  try{using var client=new HttpClient{Timeout=TimeSpan.FromMinutes(5)};client.DefaultRequestHeaders.UserAgent.ParseAdd("KapoySticky/1.3.0");
+  try{using var client=new HttpClient{Timeout=TimeSpan.FromMinutes(5)};client.DefaultRequestHeaders.UserAgent.ParseAdd("KapoySticky/1.4.0");
    using var doc=JsonDocument.Parse(await client.GetStringAsync("https://api.github.com/repos/ny0r/Kapoy-Sticky/releases/latest"));
    var tag=doc.RootElement.GetProperty("tag_name").GetString();
-   if(Version.TryParse(tag?.TrimStart('v'),out var latest)&&latest>new Version(1,3,0)){
+   if(Version.TryParse(tag?.TrimStart('v'),out var latest)&&latest>new Version(1,4,0)){
     if(MessageBox.Show("Version "+latest+" is available. Download and verify the update?","Kapoy Sticky",MessageBoxButton.YesNo)==MessageBoxResult.Yes)await DownloadUpdate(client,latest);
    }else if(manual)MessageBox.Show("No newer release found.");
   }catch(Exception e){if(manual)MessageBox.Show("Update check unavailable: "+e.Message);}
@@ -130,9 +130,9 @@ public static partial class Program {
   [DllImport("user32.dll")]static extern bool RegisterHotKey(IntPtr h,int id,uint modifiers,uint key);
   [DllImport("user32.dll")]static extern bool UnregisterHotKey(IntPtr h,int id);
   readonly HwndSource source;
-  public Hotkeys(){source=new HwndSource(new HwndSourceParameters("KapoyStickyHotkeys"){Width=0,Height=0,WindowStyle=0});source.AddHook(Hook);RegisterHotKey(source.Handle,1,0x4003,0x4E);RegisterHotKey(source.Handle,2,0x4003,0x44);RegisterHotKey(source.Handle,3,0x4003,0x46);}
-  IntPtr Hook(IntPtr h,int msg,IntPtr w,IntPtr l,ref bool handled){if(msg==0x312){handled=true;switch(w.ToInt32()){case 1:NewNote();break;case 2:Dashboard();break;case 3:Focus();break;}}return IntPtr.Zero;}
-  public void Dispose(){for(int i=1;i<=3;i++)UnregisterHotKey(source.Handle,i);source.Dispose();}
+  public Hotkeys(){source=new HwndSource(new HwndSourceParameters("KapoyStickyHotkeys"){Width=0,Height=0,WindowStyle=0});source.AddHook(Hook);RegisterHotKey(source.Handle,1,0x4003,0x4E);RegisterHotKey(source.Handle,2,0x4003,0x44);RegisterHotKey(source.Handle,3,0x4003,0x46);RegisterHotKey(source.Handle,4,0x4003,0x51);}
+  IntPtr Hook(IntPtr h,int msg,IntPtr w,IntPtr l,ref bool handled){if(msg==0x312){handled=true;switch(w.ToInt32()){case 1:NewNote();break;case 2:Dashboard();break;case 3:Focus();break;case 4:QuickCapture();break;}}return IntPtr.Zero;}
+  public void Dispose(){for(int i=1;i<=4;i++)UnregisterHotKey(source.Handle,i);source.Dispose();}
  }
  static Window? island;
  static void Focus(){
@@ -143,6 +143,6 @@ public static partial class Program {
   void Update()=>label.Text=(rest?"Break ":"Focus ")+((int)remaining.TotalMinutes).ToString("00")+":"+remaining.Seconds.ToString("00");
   var timer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(1)};
   timer.Tick+=(_,_)=>{if(end==null)return;remaining=end.Value-DateTime.UtcNow;if(remaining<=TimeSpan.Zero){end=null;timer.Stop();if(!rest)RecordFocus(sessionMinutes);rest=!rest;sessionMinutes=rest?preferences.BreakMinutes:preferences.FocusMinutes;remaining=TimeSpan.FromMinutes(sessionMinutes);tray.ShowBalloonTip(3000,"Kapoy Sticky",rest?"Time for a break":"Ready to focus",Forms.ToolTipIcon.Info);}Update();};
-  p.Children.Add(label);p.Children.Add(Btn("▶ / Ⅱ",()=>{if(end==null){end=DateTime.UtcNow+remaining;timer.Start();}else{remaining=TimeSpan.FromSeconds(Math.Max(0,(end.Value-DateTime.UtcNow).TotalSeconds));end=null;timer.Stop();Update();}}));p.Children.Add(Btn("Reset",()=>{end=null;timer.Stop();sessionMinutes=rest?preferences.BreakMinutes:preferences.FocusMinutes;remaining=TimeSpan.FromMinutes(sessionMinutes);Update();}));p.Children.Add(Btn("+",NewNote));p.Children.Add(Btn("⌂",Dashboard));var more=new StackPanel{Orientation=Orientation.Horizontal};more.Children.Add(Btn("Planner",Planner));more.Children.Add(Btn("Settings",Settings));more.Children.Add(Btn("×",()=>w.Close()));more.Visibility=Visibility.Collapsed; p.Children.Add(Btn("⋯",()=>{bool expanded=more.Visibility!=Visibility.Visible;more.Visibility=expanded?Visibility.Visible:Visibility.Collapsed;w.Width=expanded?620:400;}));p.Children.Add(more);w.Width=400;w.Content=new Border{CornerRadius=new CornerRadius(26),Background=Brushes.Black,Child=p};Update();w.Closed+=(_,_)=>{timer.Stop();island=null;};w.Show();
+  p.Children.Add(label);p.Children.Add(Btn("▶ / Ⅱ",()=>{if(end==null){end=DateTime.UtcNow+remaining;timer.Start();}else{remaining=TimeSpan.FromSeconds(Math.Max(0,(end.Value-DateTime.UtcNow).TotalSeconds));end=null;timer.Stop();Update();}}));p.Children.Add(Btn("Reset",()=>{end=null;timer.Stop();sessionMinutes=rest?preferences.BreakMinutes:preferences.FocusMinutes;remaining=TimeSpan.FromMinutes(sessionMinutes);Update();}));p.Children.Add(Btn("+",NewNote));p.Children.Add(Btn("⌂",Dashboard));var more=new StackPanel{Orientation=Orientation.Horizontal};more.Children.Add(Btn("Previous",()=>MediaKey(0xB1)));more.Children.Add(Btn("Play/Pause",()=>MediaKey(0xB3)));more.Children.Add(Btn("Next",()=>MediaKey(0xB0)));more.Children.Add(Btn("Planner",Planner));more.Children.Add(Btn("Settings",Settings));more.Children.Add(Btn("×",()=>w.Close()));more.Visibility=Visibility.Collapsed; p.Children.Add(Btn("⋯",()=>{bool expanded=more.Visibility!=Visibility.Visible;more.Visibility=expanded?Visibility.Visible:Visibility.Collapsed;w.Width=expanded?820:400;}));p.Children.Add(more);w.Width=400;w.Content=new Border{CornerRadius=new CornerRadius(26),Background=Brushes.Black,Child=p};Update();w.Closed+=(_,_)=>{timer.Stop();island=null;};w.Show();
  }
 }
