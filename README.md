@@ -8,6 +8,8 @@ Borderless notes, rounded chrome, fade-in animation, gradient option, rich text 
 Vector action icons with accessible names, collapsible formatting toolbar, debounced rich text and search, idle focus timer suspension, and automated 1,000-note model benchmark. Interactive startup and mixed-DPI testing remain manual.
 ## V1.3 Desktop Experience
 Desktop widget manager (show, hide, arrange), personalized note size, opacity and gradient angle, configurable focus/break duration, local seven-day focus history, checklist editing, rich-text lists, workspace dashboard, optional Start menu shortcut and per-user installer. Preferences are stored separately in desktop.json. No analytics are transmitted. Existing note storage is unchanged.
+## V1.4 Performance and Intelligence
+Generated JSON serialization, durable streaming saves, faster import deduplication, seven-run median model benchmarks, AMOLED workspace, five quick-capture templates (Ctrl+Alt+Q), pending-task widget, priority levels, reminder snooze and dismiss, and Windows media keys in the expanded focus island. The media keys target the active Windows media session; track metadata is not displayed. Notes remain local.
 ## Download
 [Official releases](https://github.com/ny0r/Kapoy-Sticky/releases)
 
