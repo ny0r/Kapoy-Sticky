@@ -14,6 +14,8 @@ Generated JSON serialization, durable streaming saves, faster import deduplicati
 Pastel-first rounded notes, original vector mood companions, floating advanced actions, separate text and checklist views, and optional dark workspace mode. Existing note colors and content are preserved. Dark mode applies to newly opened workspace windows. Inspired by cozy minimalist sticky-note apps; not an exact reproduction of Stiki.
 ## V1.5.1 Branding & Icon
 Original pastel yellow companion artwork is embedded in the executable and WPF windows, notification area, Start menu/desktop shortcuts and setup package. Nine ICO resolutions (16–256 px) are generated from assets/kapoy.svg using tools/New-Icon.ps1 during Windows builds. Existing notes and preferences are unchanged. Windows may cache previous shortcut icons.
+## V1.6 Simple Cozy Notes
+Focused sticky-note editor with pastel header, new/menu/close icons, bottom rich-text formatting and image insertion controls, checklist mode, compact color popup, notes list and recoverable trash. Focus, planner, analytics, widgets and quick capture are no longer exposed or started. Legacy data fields remain intact for compatibility. Ctrl+Alt+N creates a note; Ctrl+Alt+D opens the notes list.
 ## Download
 [Official releases](https://github.com/ny0r/Kapoy-Sticky/releases)
 
