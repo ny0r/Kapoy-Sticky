@@ -31,10 +31,14 @@ public static partial class Program {
   var dir=System.IO.Path.Combine(System.IO.Path.GetTempPath(),"KapoyBench-"+Guid.NewGuid());var s=new Store(System.IO.Path.Combine(dir,"notes.json"));
   try{
    var sample=Enumerable.Range(0,1000).Select(i=>new Note{Title="Note "+i,Text=new string('x',512),Folder="Work",Tags=i%2==0?"proof":"design"}).ToList();
-   var sw=Stopwatch.StartNew();s.Save(sample);var write=sw.Elapsed.TotalMilliseconds;sw.Restart();var loaded=s.Load();var read=sw.Elapsed.TotalMilliseconds;sw.Restart();int matches=0;for(int i=0;i<100;i++)matches=loaded.Count(n=>Matches(n,0,"proof"));var search=sw.Elapsed.TotalMilliseconds;
+   s.Save(sample);_ = s.Load(); // warm up serialization
+   var writes=new List<double>();var reads=new List<double>();var searches=new List<double>();List<Note> loaded=new();int matches=0;
+   for(int run=0;run<7;run++){var sw=Stopwatch.StartNew();s.Save(sample);writes.Add(sw.Elapsed.TotalMilliseconds);sw.Restart();loaded=s.Load();reads.Add(sw.Elapsed.TotalMilliseconds);sw.Restart();for(int i=0;i<100;i++)matches=loaded.Count(n=>Matches(n,0,"proof"));searches.Add(sw.Elapsed.TotalMilliseconds);if(loaded.Count!=1000||matches!=500)throw new Exception("Benchmark integrity failed");}
+   double Median(List<double> values)=>values.OrderBy(x=>x).ElementAt(values.Count/2);
+   var write=Median(writes);var read=Median(reads);var search=Median(searches);
    using var p=Process.GetCurrentProcess();p.Refresh();
-   File.WriteAllText(output,JsonSerializer.Serialize(new{notes=loaded.Count,matches,saveMs=write,loadMs=read,search100Ms=search,workingSetBytes=p.WorkingSet64,scope="Headless model benchmark, not interactive startup"},new JsonSerializerOptions{WriteIndented=true}));
-   if(loaded.Count!=1000||matches!=500||write>10000||read>10000||search>10000)throw new Exception("Performance regression");
+   File.WriteAllText(output,JsonSerializer.Serialize(new{notes=loaded.Count,matches,saveMs=write,loadMs=read,search100Ms=search,workingSetBytes=p.WorkingSet64,writes,reads,searches,scope="Median of seven warmed headless runs; not interactive startup"},new JsonSerializerOptions{WriteIndented=true}));
+   if(loaded.Count!=1000||matches!=500||write>500||read>500||search>500)throw new Exception("Performance regression");
   }finally{Directory.Delete(dir,true);}
  }
  static void TestPolish(){foreach(var item in Icons){if(Geometry.Parse(item.Value).Bounds.IsEmpty)throw new Exception("Invalid icon: "+item.Key);}int calls=0;var id=Guid.NewGuid();pendingRich[id]=()=>calls++;pendingRich[id]=()=>calls++;FlushRich();if(calls!=1||pendingRich.Count!=0)throw new Exception("Debounce failed");}
