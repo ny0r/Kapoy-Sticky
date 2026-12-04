@@ -8,9 +8,9 @@
     <Nullable>enable</Nullable>
     <AssemblyName>KapoySticky</AssemblyName>
     <ApplicationIcon>assets/kapoy.ico</ApplicationIcon>
-    <Version>1.6.1</Version>
+    <Version>1.6.2</Version>
   </PropertyGroup>
-  <ItemGroup><Compile Remove="publish/**;installer-output/**" /></ItemGroup>
+  <ItemGroup><Compile Remove="publish/**;publish-lite/**;installer-output/**" /></ItemGroup>
   <ItemGroup><EmbeddedResource Include="assets/kapoy.ico" LogicalName="KapoySticky.BrandIcon" /></ItemGroup>
   <Target Name="GenerateBrandIcon" BeforeTargets="PrepareForBuild" Condition="'$(OS)' == 'Windows_NT'" Inputs="assets/kapoy.svg;tools/New-Icon.ps1" Outputs="assets/kapoy.ico">
     <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -File &quot;$(MSBuildProjectDirectory)\tools\New-Icon.ps1&quot;" />
