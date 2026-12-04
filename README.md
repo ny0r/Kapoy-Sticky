@@ -4,6 +4,8 @@ Native offline sticky notes for Windows, built with C# and WPF (.NET 10).
 Borderless notes, rounded chrome, fade-in animation, gradient option, rich text (bold/italic/underline), hidden notes, monitor-aware placement (system DPI), focus island, optional Windows startup, and GitHub update notifications. Global shortcuts: Ctrl+Alt+N (new), Ctrl+Alt+D (dashboard), Ctrl+Alt+F (focus). Update checks use GitHub only; notes remain local.
 ## V1.2 Smart Productivity
 33 gradient presets and custom HEX previews, dark controls, expandable focus island, folders/tags/favorites, archive/trash/restore, planner with local reminders and day-based recurrence, rich text undo/redo, JSON import/export, and SHA-256 checked update downloads. Updates launch from a versioned local folder; old executables are retained. Reminders require the app to be running. All notes remain local; update checks contact GitHub.
+## V1.2.1 Reliability & Polish
+Vector action icons with accessible names, collapsible formatting toolbar, debounced rich text and search, idle focus timer suspension, and automated 1,000-note model benchmark. Interactive startup and mixed-DPI testing remain manual.
 ## Download
 [Official releases](https://github.com/ny0r/Kapoy-Sticky/releases)
 
