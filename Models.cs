@@ -29,6 +29,7 @@ public sealed class Note {
  public double GradientAngle {get;set;}=45;
  public int Priority {get;set;}
  public DateTimeOffset? SnoozedUntil {get;set;}
+ public bool? ChecklistMode {get;set;}
  public bool Pinned {get;set;}=true;
  public List<TaskItem> Tasks {get;set;}=new();
 }
