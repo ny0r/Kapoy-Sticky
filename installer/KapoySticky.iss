@@ -1,10 +1,12 @@
 [Setup]
 AppId=KapoySticky.Desktop
 AppName=Kapoy Sticky
-AppVersion=1.3.0
+AppVersion=1.4.0
 DefaultDirName={localappdata}\Programs\KapoySticky
 DefaultGroupName=Kapoy Sticky
 PrivilegesRequired=lowest
+CloseApplications=yes
+RestartApplications=no
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\installer-output
