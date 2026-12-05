@@ -48,6 +48,13 @@ jobs:
         run: |
           $p = Start-Process native-output/KapoySticky.exe -ArgumentList '--self-test' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Native regression tests failed" }
+      - name: Isolated executable replacement, restart and rollback integration test
+        shell: pwsh
+        run: |
+          $p = Start-Process native-output/KapoySticky.exe -ArgumentList '--update-process-test' -PassThru
+          if (!$p.WaitForExit(30000)) { $p.Kill(); throw "Updater integration test timed out" }
+          if ($p.ExitCode -ne 0) { throw "Updater integration test failed" }
+          Write-Host "Executable replacement, process restart and rollback passed"
       - name: Native window, editing, persistence and responsiveness smoke test
         shell: pwsh
         run: |
