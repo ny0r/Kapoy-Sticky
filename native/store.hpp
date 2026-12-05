@@ -22,6 +22,8 @@ inline std::string unb64(const std::string& s){if(s.empty())return {};DWORD n=0;
 inline std::string newId(){GUID g{};if(FAILED(CoCreateGuid(&g)))throw std::runtime_error("GUID");wchar_t b[40];StringFromGUID2(g,b,40);auto s=utf8(b);return s.substr(1,36);}
 inline json newNote(){return {{"Id",newId()},{"Title","New note"},{"Text",""},{"Color","#F9E4AC"},{"X",100},{"Y",100},{"Width",330},{"Height",310},{"Hidden",false},{"Pinned",true},{"Trashed",false},{"Archived",false},{"Tasks",json::array()}};}
 inline fs::path dataPath(){PWSTR p=nullptr;if(FAILED(SHGetKnownFolderPath(FOLDERID_LocalAppData,0,nullptr,&p)))throw std::runtime_error("LocalAppData");fs::path dir(p);CoTaskMemFree(p);return dir/L"KapoySticky"/L"notes.json";}
+// Import rather than replace: preserve all existing notes and legacy fields.
+inline json mergeBackup(const json& current,json restored){if(!current.is_array()||!restored.is_array())throw std::runtime_error("Invalid backup array");json combined=current;for(auto& n:restored){if(!n.is_object()||str(n,"Id").empty())throw std::runtime_error("Invalid backup note");n["Id"]=newId();n["Hidden"]=true;n["Title"]=str(n,"Title","Untitled")+" (restored)";combined.push_back(std::move(n));}return combined;}
 struct StoreNative{
  fs::path path;json notes=json::array();bool recovered=false;
  explicit StoreNative(fs::path p):path(std::move(p)){}
