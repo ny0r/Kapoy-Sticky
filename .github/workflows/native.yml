@@ -70,7 +70,7 @@ jobs:
           }
           '@
           $probes = 0
-          $deadline = [DateTime]::UtcNow.AddSeconds(345)
+          $deadline = [DateTime]::UtcNow.AddSeconds(960)
           while (!$p.HasExited -and [DateTime]::UtcNow -lt $deadline) {
             $p.Refresh()
             if ($p.MainWindowHandle -ne [IntPtr]::Zero) {
@@ -81,7 +81,7 @@ jobs:
             Start-Sleep -Milliseconds 250
           }
           if (!$p.HasExited) { $p.Kill(); throw "UI smoke timed out" }
-          if ($probes -lt 850) { throw "Insufficient responsiveness probes: $probes" }
+          if ($probes -lt 2500) { throw "Insufficient responsiveness probes: $probes" }
           Write-Host "Responsiveness probes passed: $probes"
           if ($p.ExitCode -ne 0 -or !(Test-Path $report)) { throw "UI smoke failed" }
           $data = Get-Content $report -Raw | ConvertFrom-Json
