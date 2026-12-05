@@ -1,0 +1,86 @@
+name: Live updater verification
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/live-update.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  live-update:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 6cdbf396dc3aeb799f2127e1e85210553c62d22e
+      - name: Retrieve verified V2.3.0 executable
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 47483557699 --repo ny0r/Kapoy-Sticky --name KapoySticky-native-x64 --dir old
+          if ($LASTEXITCODE -ne 0) { throw "Old artifact retrieval failed" }
+          if ((Get-Item old/KapoySticky.exe).VersionInfo.ProductVersion -ne '2.3.0') { throw "Unexpected old version" }
+          New-Item -ItemType Directory -Force native/include/nlohmann
+          Invoke-WebRequest 'https://raw.githubusercontent.com/nlohmann/json/v3.11.3/single_include/nlohmann/json.hpp' -OutFile native/include/nlohmann/json.hpp
+          @'
+          #include "updates.hpp"
+          #include <iostream>
+          int main(){
+            try{
+              auto r=KapoyUpdates::check();
+              if(!r.ok||!r.available||r.tag!="v2.3.1") return 1;
+              auto p=KapoyUpdates::download(r);
+              if(p.empty()||!KapoyUpdates::verified(p,r.digest)) return 2;
+              StoreNative fixture(dataPath());
+              auto n=newNote();n["Text"]="Live update preservation fixture";n["Hidden"]=true;fixture.notes.push_back(n);fixture.save();
+              std::ofstream out("download.json");out<<json({{"path",utf8(p)},{"digest",r.digest},{"notes",utf8(dataPath().wstring())}}).dump();
+              return 0;
+            }catch(...){return 3;}
+          }
+          '@ | Set-Content native/live-test.cpp -Encoding utf8
+      - name: Compile exact V2.3.0 network updater harness
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSROOT=%%i"
+          call "%VSROOT%\VC\Auxiliary\Build\vcvars64.bat"
+          cl /nologo /std:c++17 /EHsc /O2 /MT /utf-8 /Inative/include native/live-test.cpp /Fe:live-test.exe /link user32.lib shell32.lib ole32.lib crypt32.lib uuid.lib
+          if errorlevel 1 exit /b 1
+      - name: Detect and download public release using old updater
+        shell: pwsh
+        run: |
+          & .\live-test.exe
+          if ($LASTEXITCODE -ne 0) { throw "Live updater detection/download failed: $LASTEXITCODE" }
+          Write-Host "Unauthenticated native V2.3.0 detection, download and SHA-256 verification passed"
+      - name: Exercise actual old executable helper and verify restart and data
+        shell: pwsh
+        run: |
+          $d = Get-Content download.json -Raw | ConvertFrom-Json
+          $target = (Resolve-Path old/KapoySticky.exe).Path
+          $oldHash = (Get-FileHash $target -Algorithm SHA256).Hash.ToLowerInvariant()
+          $notesHash = (Get-FileHash $d.notes -Algorithm SHA256).Hash
+          $dir = Split-Path $d.path
+          $helper = Join-Path $dir helper-live-test.exe
+          Copy-Item $target $helper
+          $parent = Start-Process $target -PassThru
+          try {
+            Start-Sleep -Seconds 3
+            if ($parent.HasExited) { throw "Old application failed startup" }
+            $args = '--apply-update ' + $parent.Id + ' "' + $target + '" "' + $d.path + '" ' + $d.digest + ' ' + $oldHash
+            $updater = Start-Process $helper -ArgumentList $args -PassThru
+            if (!$parent.CloseMainWindow()) { throw "Could not close old dashboard" }
+            # Dashboard close may minimize to tray; use a separate exited process for helper test instead if needed.
+            if (!$parent.WaitForExit(5000)) { Stop-Process -Id $parent.Id -Force; $parent.WaitForExit() }
+            if (!$updater.WaitForExit(90000)) { $updater.Kill(); throw "Helper timed out" }
+            if ($updater.ExitCode -ne 0) { throw "Helper failed: $($updater.ExitCode)" }
+            if ((Get-FileHash $target -Algorithm SHA256).Hash.ToLowerInvariant() -ne $d.digest) { throw "Target digest mismatch" }
+            if ((Get-Item $target).VersionInfo.ProductVersion -ne '2.3.1') { throw "Target version mismatch" }
+            if ((Get-FileHash $d.notes -Algorithm SHA256).Hash -ne $notesHash) { throw "Fixture changed" }
+            $new = Get-Process KapoySticky -ErrorAction Stop | Where-Object { $_.Path -eq $target }
+            if (!$new) { throw "New process missing" }
+            Write-Host "Actual old helper replaced executable, restarted V2.3.1 and preserved fixture"
+          } finally {
+            Get-Process KapoySticky -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $target } | Stop-Process -Force
+          }
