@@ -113,8 +113,7 @@ jobs:
         run: |
           $exe = Get-Item native-output/KapoySticky.exe
           $version = $exe.VersionInfo.ProductVersion
-          if ($version -notmatch '^\d+\.\d+\.\d+
-) { throw "Invalid product version" }
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Invalid product version" }
           $tag = "v$version"
           $digest = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
           gh release create $tag $exe.FullName --target "${{ github.sha }}" --title "Kapoy Sticky $version" --notes "Verified native Windows executable. SHA-256: $digest" --latest
