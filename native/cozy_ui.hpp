@@ -6,6 +6,11 @@
 namespace CozyUI {
 using namespace Gdiplus;
 inline Color cream(255,249,246,239), white(255,255,254,252), ink(255,55,43,36), muted(255,129,117,105), border(255,229,221,210), orange(255,255,151,54), coral(255,255,111,73);
+inline bool darkTheme=false;
+inline Color activeFill(){return darkTheme?Color(255,73,51,38):Color(255,255,239,219);}
+inline Color pressedFill(){return darkTheme?Color(255,94,65,48):Color(255,245,224,198);}
+inline void theme(bool dark){darkTheme=dark;cream=dark?Color(255,23,25,29):Color(255,249,246,239);white=dark?Color(255,34,37,43):Color(255,255,254,252);ink=dark?Color(255,245,241,236):Color(255,55,43,36);muted=dark?Color(255,174,174,184):Color(255,129,117,105);border=dark?Color(255,64,68,77):Color(255,229,221,210);}
+inline COLORREF rgb(Color c){return RGB(c.GetR(),c.GetG(),c.GetB());}
 inline void rounded(Graphics& g,RectF r,float radius,Brush& brush,Pen* outline=nullptr){
  if(r.Width<=0||r.Height<=0)return;auto state=g.Save();g.SetSmoothingMode(SmoothingModeAntiAlias);g.SetPixelOffsetMode(PixelOffsetModeHalf);if(outline){float inset=outline->GetWidth()/2.f;r.Inflate(-inset,-inset);}if(r.Width<=0||r.Height<=0){g.Restore(state);return;}float d=(std::min)(radius*2,(std::min)(r.Width,r.Height));GraphicsPath p;p.AddArc(r.X,r.Y,d,d,180,90);p.AddArc(r.GetRight()-d,r.Y,d,d,270,90);p.AddArc(r.GetRight()-d,r.GetBottom()-d,d,d,0,90);p.AddArc(r.X,r.GetBottom()-d,d,d,90,90);p.CloseFigure();g.FillPath(&brush,&p);if(outline)g.DrawPath(outline,&p);g.Restore(state);
 }
@@ -17,7 +22,7 @@ inline void text(Graphics& g,const wchar_t* s,RectF r,float size=15,bool bold=fa
  // Use classic GDI text to avoid GDI+ font discovery and font fallback stalls.
  HDC dc=g.GetHDC();if(!dc)return;int state=SaveDC(dc);HFONT font=fontFor((int)size,bold?FW_SEMIBOLD:FW_NORMAL);auto old=SelectObject(dc,font?font:GetStockObject(DEFAULT_GUI_FONT));SetBkMode(dc,TRANSPARENT);SetTextColor(dc,RGB(c.GetR(),c.GetG(),c.GetB()));RECT box{(LONG)r.X,(LONG)r.Y,(LONG)r.GetRight(),(LONG)r.GetBottom()};DrawTextW(dc,s,-1,&box,DT_SINGLELINE|DT_VCENTER|DT_END_ELLIPSIS|DT_NOPREFIX|(centered?DT_CENTER:DT_LEFT));SelectObject(dc,old);if(state)RestoreDC(dc,state);g.ReleaseHDC(dc);
 }
-inline void button(HDC dc,RECT r,const wchar_t* label,bool primary,bool active,bool down,bool focus,Color background=cream){Graphics g(dc);g.SetSmoothingMode(SmoothingModeAntiAlias);SolidBrush bg(background);g.FillRectangle(&bg,r.left,r.top,r.right-r.left,r.bottom-r.top);RectF box((float)r.left+1,(float)r.top+1,(float)(r.right-r.left-2),(float)(r.bottom-r.top-2));Pen p(active?Color(255,242,164,93):border,1);if(primary){LinearGradientBrush b(box,down?coral:orange,coral,LinearGradientModeHorizontal);rounded(g,box,12,b);}else{SolidBrush b(down?Color(255,245,224,198):active?Color(255,255,239,219):white);rounded(g,box,10,b,&p);}text(g,label,box,14,false,primary?Color::White:ink,true);}
+inline void button(HDC dc,RECT r,const wchar_t* label,bool primary,bool active,bool down,bool focus,Color background=cream){Graphics g(dc);g.SetSmoothingMode(SmoothingModeAntiAlias);SolidBrush bg(background);g.FillRectangle(&bg,r.left,r.top,r.right-r.left,r.bottom-r.top);RectF box((float)r.left+1,(float)r.top+1,(float)(r.right-r.left-2),(float)(r.bottom-r.top-2));Pen p(active?Color(255,242,164,93):border,1);if(primary){LinearGradientBrush b(box,down?coral:orange,coral,LinearGradientModeHorizontal);rounded(g,box,12,b);}else{SolidBrush b(down?pressedFill():active?activeFill():white);rounded(g,box,10,b,&p);}text(g,label,box,14,false,primary?Color::White:ink,true);}
 
 inline void paintButton(const DRAWITEMSTRUCT* d,bool primary=false,bool active=false,Color background=cream){wchar_t s[256]{};GetWindowTextW(d->hwndItem,s,256);button(d->hDC,d->rcItem,s,primary,active,(d->itemState&ODS_SELECTED)!=0,(d->itemState&ODS_FOCUS)!=0,background);}
 }
