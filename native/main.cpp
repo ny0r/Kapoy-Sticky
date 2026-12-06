@@ -64,6 +64,7 @@ static bool copyPlain(const std::wstring&,HWND);
 static const wchar_t* cls=L"KapoySticky.Native.Note";
 static const wchar_t* hubClass=L"KapoySticky.Native.Hub";
 static const wchar_t* palette[]={L"#F9E4AC",L"#CEE8D6",L"#F5D0DC",L"#DED0F1",L"#C7E3F2",L"#F5D6BE",L"#E8E5E0",L"#333333"};
+static const wchar_t* colorNames[]={L"Yellow",L"Mint",L"Pink",L"Lavender",L"Blue",L"Peach",L"Cream",L"Dark"};
 struct Editor{HWND w{},edit{},title{},tasks{},add{},taskInput{},scroll{};HWND toolbar[11]{};HWND toolbarTips{};bool moving=false;int hoverIcon=-1;bool scrollDrag=false;int taskEdit=-1,taskDrag=-1;POINT taskStart{};size_t index{};bool tucked=false;int expandedHeight=310;int regionWidth=0,regionHeight=0;bool loading=true,checklist=false,modified=false,fallbackRtf=false;};
 static std::map<HWND,std::unique_ptr<Editor>> editors;
 static COLORREF color(std::string s){if(s.size()!=7||s[0]!='#')return RGB(249,228,172);try{auto c=std::stoul(s.substr(1),nullptr,16);return RGB((c>>16)&255,(c>>8)&255,c&255);}catch(...){return RGB(249,228,172);}}
@@ -162,7 +163,7 @@ static void notesMenu(HWND){trace("notes list opening");if(listWindow){if(IsIcon
 
 static HWND creation=nullptr;
 
-static const wchar_t* colorNames[]={L"Yellow",L"Mint",L"Pink",L"Lavender",L"Blue",L"Peach",L"Cream",L"Dark"};
+
 static HWND field(HWND w,const wchar_t* cls,const wchar_t* label,DWORD style,int x,int y,int width,int height,int id){if(wcscmp(cls,L"BUTTON")==0)style=(style&~BS_TYPEMASK)|BS_OWNERDRAW;auto h=CreateWindowW(cls,label,WS_CHILD|WS_VISIBLE|style,x,y,width,height,w,(HMENU)(INT_PTR)id,instance,nullptr);SendMessageW(h,WM_SETFONT,(WPARAM)font,TRUE);return h;}
 static int selected(HWND w,int id){return std::max(0,(int)SendMessageW(GetDlgItem(w,id),CB_GETCURSEL,0,0));}
 static void preview(HWND w){const RECT area{20,42,450,113};InvalidateRect(w,&area,FALSE);}
