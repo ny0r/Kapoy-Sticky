@@ -1,6 +1,13 @@
 # Changelog
 
-## 2.3.6 — Unreleased
+## 2.3.7 — Unreleased
+- Distinct dark sticker palette and circular swatches with selection checkmark.
+- Persistent filled favorite state.
+- Correct settings persistence and focus-based temporary note hiding.
+- Update consent dialog, persistent notification dot and verified install flow.
+- Add palette and focus visibility regression checks.
+
+## 2.3.6 — Published
 - Buffer note painting and batch resize layout.
 - Keep footer height fixed and distribute all eleven actions evenly.
 - Forward hover events to toolbar tooltips and add hover highlights.
