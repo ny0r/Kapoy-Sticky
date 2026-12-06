@@ -88,7 +88,7 @@ jobs:
           if (!$p.HasExited) { $p.Kill(); throw "UI smoke timed out" }
           if ($probes -lt 2500) { throw "Insufficient responsiveness probes: $probes" }
           Write-Host "Responsiveness probes passed: $probes"
-          if ($p.ExitCode -ne 0 -or !(Test-Path $report)) { throw "UI smoke failed" }
+          if (Test-Path $report) { Get-Content $report }; if ($p.ExitCode -ne 0 -or !(Test-Path $report)) { throw "UI smoke failed (exit $($p.ExitCode))" }
           $data = Get-Content $report -Raw | ConvertFrom-Json
           if (!$data.taskbarStyleAndIcon) { throw "Window icon or taskbar style missing" }
           Get-Content $report
