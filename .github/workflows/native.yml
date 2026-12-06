@@ -52,8 +52,10 @@ jobs:
       - name: Note migration, startup selection and recovery regression tests
         shell: pwsh
         run: |
+          $errorReport = Join-Path $env:TEMP kapoy-self-test-error.txt
+          Remove-Item $errorReport -ErrorAction SilentlyContinue
           $p = Start-Process native-output/KapoySticky.exe -ArgumentList '--self-test' -Wait -PassThru
-          if ($p.ExitCode -ne 0) { throw "Native regression tests failed" }
+          if ($p.ExitCode -ne 0) { if (Test-Path $errorReport) { Get-Content $errorReport }; throw "Native regression tests failed (exit $($p.ExitCode))" }
       - name: Isolated executable replacement, restart and rollback integration test
         shell: pwsh
         run: |
