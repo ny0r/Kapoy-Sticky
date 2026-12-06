@@ -2,7 +2,16 @@
 
 Native Windows x64 sticky notes, built with C++/Win32. The current native edition is a portable standalone executable with local note storage, pastel animal companions, Light and Midnight Pastel themes, and verified in-place updates.
 
-## V2.3.6 — Resize, Window Behavior & UI Reliability Edition (development)
+## V2.3.9 — Professional Desktop Edition (development)
+
+- Normal Windows stacking: unpinned notes remain open behind other applications. Individual pinning is optional. Win+D follows Windows shell behavior.
+- Geometry persistence, edge snapping, overlap-aware placement, compact size restoration.
+- Ctrl+S save, redo shortcuts, double-click header collapse, multi-word search and dynamic tooltips.
+- Appearance, Behavior and Updates settings tabs with reset appearance and backup import.
+- Existing note contents, explicit pin preferences and updater protections retained.
+- Native Windows CI gates publication; interactive Windows 10/11, mixed-DPI and live-update checks remain outstanding.
+
+## V2.3.6 — Resize, Window Behavior & UI Reliability Edition (published)
 
 - Buffered sticky-note rendering and batched child-control layout during resizing.
 - Eleven evenly spaced footer actions, hover highlights and explicit tooltip event forwarding.
