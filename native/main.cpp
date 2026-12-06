@@ -113,7 +113,7 @@ static void showNote(size_t index);
 static bool available(const json& n){return !flag(n,"Trashed")&&!flag(n,"Archived");}
 static std::vector<size_t> startupNotes(const json& notes){
  std::vector<size_t> result;size_t recent=notes.size();long long newest=-1;
- for(size_t i=0;i<notes.size();i++){const auto& n=notes[i];if(!available(n))continue;if(!flag(n,"Hidden"))result.push_back(i);long long stamp=0;auto t=n.find("LastEdited");if(t!=n.end()&&t->is_number_integer())stamp=t->get<long long>();if(stamp>=newest){newest=stamp;recent=i;}}
+ for(size_t i=0;i<notes.size();i++){const auto& n=notes[i];if(!available(n))continue;if(!flag(n,"Hidden"))result.push_back(i);long long stamp=0;auto t=n.find("LastOpened");if(t!=n.end()&&t->is_number_integer())stamp=t->get<long long>();if(stamp>=newest){newest=stamp;recent=i;}}
  if(result.empty()&&recent<notes.size())result.push_back(recent);return result;
 }
 static void restoreStartup();
