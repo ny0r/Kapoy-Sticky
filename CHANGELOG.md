@@ -1,6 +1,16 @@
 # Changelog
 
-## 2.3.7 — Unreleased
+## 2.3.9 — Unreleased
+- Normal desktop window stacking with optional individual pinning; remove focus-based auto-hide.
+- Restore visible notes on normal startup, save window geometry, restore compact dimensions, snap to monitor work-area edges and minimize placement overlap.
+- State-aware toolbar labels, Ctrl+S, redo shortcuts, double-click collapse and multi-word search.
+- Tabbed Appearance, Behavior and Updates settings; reset appearance and backup recovery.
+- New automated desktop workflow assertions. Interactive desktop, mixed DPI and live update validation pending.
+
+## 2.3.8 — Published
+- Buffered creation preview painting and localized invalidation to address flicker.
+
+## 2.3.7 — Published
 - Distinct dark sticker palette and circular swatches with selection checkmark.
 - Persistent filled favorite state.
 - Correct settings persistence and focus-based temporary note hiding.
