@@ -1,3 +1,26 @@
+# Kapoy Sticky
+
+Native Windows x64 sticky notes, built with C++/Win32. The current native edition is a portable standalone executable with local note storage, pastel animal companions, Light and Midnight Pastel themes, and verified in-place updates.
+
+## V2.3.6 — Resize, Window Behavior & UI Reliability Edition (development)
+
+- Buffered sticky-note rendering and batched child-control layout during resizing.
+- Eleven evenly spaced footer actions, hover highlights and explicit tooltip event forwarding.
+- Show all opens active notes and minimizes the dashboard.
+- Removed the redundant header ellipsis; pin, collapse and close remain.
+- Existing notes, checklists, tags, colors, positions and settings are retained.
+- SHA-256 checked updater, pre-update backup, restart/rollback protection and scoped cleanup.
+
+**Release status:** development; see [Windows CI](https://github.com/ny0r/Kapoy-Sticky/actions/workflows/native.yml) for test results and [official releases](https://github.com/ny0r/Kapoy-Sticky/releases/latest) for the published executable. Visual verification on a real Windows desktop remains necessary.
+
+## Usage
+
+Download the official standalone executable, or use Settings → Check for updates in an existing installation. Notes are stored locally under `%LOCALAPPDATA%\KapoySticky`. Global shortcuts: Ctrl+Alt+N (new note), Ctrl+Alt+D (dashboard), Ctrl+Alt+F (search). No manual ZIP extraction is necessary for official releases.
+
+## Historical editions
+
+The following historical notes describe earlier WPF and native development editions; not every legacy feature is present in the current native executable.
+
 ## V2.2 development preview
 Single-executable user artifact, themed note/checklist/dashboard scrollbars, formatted and plain-text copy, duplication, favorites, compact note size, task entry, keyboard shortcuts and daily local backups (up to 14 snapshots). Five-minute Windows regression gate. Official publication is withheld pending desktop stability and UI verification.
 
