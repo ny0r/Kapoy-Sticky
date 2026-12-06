@@ -1,7 +1,7 @@
 name: Native Windows build
 on:
   push:
-    branches: [main]
+    branches: [main, v2.4.0-workspace]
     paths: ['native/**', 'assets/**', 'tools/New-Icon.ps1', '.github/workflows/native.yml']
   workflow_dispatch:
     inputs:
@@ -44,7 +44,8 @@ jobs:
         run: |
           $size = (Get-Item native-output/KapoySticky.exe).Length
           Write-Host "Native EXE bytes: $size"
-          if ($size -gt 5000000) { throw "Size budget exceeded" }
+          if ("${{ github.ref }}" -eq "refs/heads/v2.4.0-workspace" -and (Get-Item native-output/KapoySticky.exe).VersionInfo.ProductVersion -ne "2.4.0") { throw "Workspace version mismatch" }
+          if ($size -gt 1572864) { throw "Size budget exceeded" }
           $deps = Get-Content native-output/dependencies.txt -Raw
           Write-Host $deps
           if ($deps -match '(?i)(VCRUNTIME|MSVCP[0-9]|hostfxr|coreclr|mscoree)') { throw "External runtime dependency detected" }
@@ -90,7 +91,10 @@ jobs:
           Write-Host "Responsiveness probes passed: $probes"
           if (Test-Path $report) { Get-Content $report }; if ($p.ExitCode -ne 0 -or !(Test-Path $report)) { throw "UI smoke failed (exit $($p.ExitCode))" }
           $data = Get-Content $report -Raw | ConvertFrom-Json
-          if (!$data.taskbarStyleAndIcon) { throw "Window icon or taskbar style missing" }
+          if (!$data.taskbarStyleAndIcon -or !$data.cozySmokeOk -or $data.saveFailed) { throw "Native regression failed" }
+          if ($data.workingSetBytes -gt 20971520) { Write-Warning "Working set exceeds 20 MiB target" }
+          if ($data.startupMs -gt 100) { Write-Warning "Startup exceeds 100 ms target" }
+          if ($data.gdiFinal -gt $data.gdiBaseline) { throw "GDI resource growth" }
           Get-Content $report
           Copy-Item $report native-output/smoke.json
       - uses: actions/upload-artifact@v5
