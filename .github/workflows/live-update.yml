@@ -14,15 +14,15 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: v2.4.1
-      - name: Retrieve verified V2.4.1 executable
+          ref: v2.4.2
+      - name: Retrieve verified V2.4.2 executable
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download v2.4.1 --repo ny0r/Kapoy-Sticky --pattern KapoySticky.exe --dir old
+          gh release download v2.4.2 --repo ny0r/Kapoy-Sticky --pattern KapoySticky.exe --dir old
           if ($LASTEXITCODE -ne 0) { throw "Old artifact retrieval failed" }
-          if ((Get-Item old/KapoySticky.exe).VersionInfo.ProductVersion -ne '2.4.1') { throw "Unexpected old version" }
+          if ((Get-Item old/KapoySticky.exe).VersionInfo.ProductVersion -ne '2.4.2') { throw "Unexpected old version" }
           New-Item -ItemType Directory -Force native/include/nlohmann
           Invoke-WebRequest 'https://raw.githubusercontent.com/nlohmann/json/v3.11.3/single_include/nlohmann/json.hpp' -OutFile native/include/nlohmann/json.hpp
           @'
@@ -31,7 +31,7 @@ jobs:
           int main(){
             try{
               auto r=KapoyUpdates::check();
-              if(!r.ok||!r.available||r.tag!="v2.4.2") return 1;
+              if(!r.ok||!r.available||r.tag!="v2.4.3") return 1;
               auto p=KapoyUpdates::download(r);
               if(p.empty()||!KapoyUpdates::verified(p,r.digest)) return 2;
               StoreNative fixture(dataPath());
@@ -41,7 +41,7 @@ jobs:
             }catch(...){return 3;}
           }
           '@ | Set-Content native/live-test.cpp -Encoding utf8
-      - name: Compile exact V2.4.1 network updater harness
+      - name: Compile exact V2.4.2 network updater harness
         shell: cmd
         run: |
           for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSROOT=%%i"
@@ -53,7 +53,7 @@ jobs:
         run: |
           & .\live-test.exe
           if ($LASTEXITCODE -ne 0) { throw "Live updater detection/download failed: $LASTEXITCODE" }
-          Write-Host "Unauthenticated native V2.4.1 detection, download and SHA-256 verification passed"
+          Write-Host "Unauthenticated native V2.4.2 detection, download and SHA-256 verification passed"
       - name: Exercise actual old executable helper and verify restart and data
         shell: pwsh
         run: |
@@ -76,11 +76,11 @@ jobs:
             if (!$updater.WaitForExit(90000)) { $updater.Kill(); throw "Helper timed out" }
             if ($updater.ExitCode -ne 0) { throw "Helper failed: $($updater.ExitCode)" }
             if ((Get-FileHash $target -Algorithm SHA256).Hash.ToLowerInvariant() -ne $d.digest) { throw "Target digest mismatch" }
-            if ((Get-Item $target).VersionInfo.ProductVersion -ne '2.4.2') { throw "Target version mismatch" }
+            if ((Get-Item $target).VersionInfo.ProductVersion -ne '2.4.3') { throw "Target version mismatch" }
             if ((Get-FileHash $d.notes -Algorithm SHA256).Hash -ne $notesHash) { throw "Fixture changed" }
             $new = Get-Process KapoySticky -ErrorAction Stop | Where-Object { $_.Path -eq $target }
             if (!$new) { throw "New process missing" }
-            Write-Host "Actual old helper replaced executable, restarted V2.4.2 and preserved fixture"
+            Write-Host "Actual old helper replaced executable, restarted V2.4.3 and preserved fixture"
           } finally {
             Get-Process KapoySticky -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $target } | Stop-Process -Force
           }
