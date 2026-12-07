@@ -1,5 +1,13 @@
 # Changelog
 
+## V2.4.3 — Mandatory desktop stacking (candidate)
+
+- Remove the always-on-top bypass for all notes, including previously pinned notes.
+- Reset legacy pin flags on load and disable the legacy default pin preference.
+- Header pin control now toggles favorite status, not window stacking.
+- Existing text, rich text, colors and coordinates remain untouched by migration.
+- Pending Windows and interactive desktop verification.
+
 ## V2.4.2 — Foreground stacking correction (candidate)
 
 - Monitor system foreground transitions and lower visible unpinned notes without activating or hiding them.
