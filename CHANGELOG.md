@@ -1,5 +1,12 @@
 # Changelog
 
+## V2.4.1 — Desktop Focus & Window Stacking (development)
+
+- Restore open notes without stealing foreground focus; Show All no longer activates each note.
+- Lower unpinned notes when they lose activation to another application; retain pinned topmost behavior.
+- Prevent resize frame updates from activating a note; add passive restore regression assertion.
+- Pending Windows CI and interactive cross-application verification.
+
 ## 2.4.0 — Unreleased
 - Optional Windows startup and advanced text editor shortcuts.
 - Dashboard categories, filters, bulk actions, duplicate detection and checklist progress.

@@ -1,7 +1,7 @@
 name: Native Windows build
 on:
   push:
-    branches: [main, v2.4.0-workspace]
+    branches: [main, v2.4.0-workspace, v2.4.1-desktop-focus]
     paths: ['native/**', 'assets/**', 'tools/New-Icon.ps1', '.github/workflows/native.yml']
   workflow_dispatch:
     inputs:
@@ -69,7 +69,7 @@ jobs:
         run: |
           $report = Join-Path $env:TEMP kapoy-native-smoke.json
           Remove-Item $report -ErrorAction SilentlyContinue
-          $extended = '${{ github.ref }}' -eq 'refs/heads/v2.4.0-workspace'
+          $extended = '${{ github.ref }}' -eq 'refs/heads/v2.4.1-desktop-focus'
           $smokeArgs = if ($extended) { '--ui-smoke --extended' } else { '--ui-smoke' }
           $p = Start-Process native-output/KapoySticky.exe -ArgumentList $smokeArgs -PassThru
           Add-Type @'
@@ -103,7 +103,7 @@ jobs:
           Get-Content $report
           Copy-Item $report native-output/smoke.json
       - name: Measure idle CPU (workspace branch)
-        if: github.ref == 'refs/heads/v2.4.0-workspace'
+        if: github.ref == 'refs/heads/v2.4.1-desktop-focus'
         shell: pwsh
         run: |
           $p = Start-Process native-output/KapoySticky.exe -ArgumentList '--idle-qa' -PassThru

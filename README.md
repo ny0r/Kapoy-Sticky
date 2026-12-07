@@ -1,5 +1,7 @@
 # Kapoy Sticky
 
+> V2.4.1 desktop-focus candidate: passive restoration, non-activating Show All and unpinned note stacking fixes. Pending CI and interactive verification.
+
 Native Windows x64 sticky notes, built with C++/Win32. The current native edition is a portable standalone executable with local note storage, pastel animal companions, Light and Midnight Pastel themes, and verified in-place updates.
 
 ## V2.4.0 — Intelligent Workspace Edition (development)
