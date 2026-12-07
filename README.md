@@ -11,7 +11,9 @@ Native Windows x64 sticky notes, built with C++/Win32. The current native editio
 - Custom colors, 70–100% opacity, default typing font size, minimal toolbar and optional system theme matching.
 - Local JSON/TXT import; TXT/RTF/JSON note export (RTF requires rich-text content); verified daily backups, 7–90 snapshot retention and non-destructive restore.
 - Non-intrusive update notification, release notes, progress and one-hour reminder; retained SHA-256 verification, backup and automatic rollback.
-- Development branch only; Windows QA, interactive Windows 10/11 and mixed-DPI testing, live update to V2.4.0 and manual previous-version recovery remain outstanding.
+- Manual previous-version recovery uses a recorded SHA-256 digest, explicit consent, note backup and existing executable preflight/rollback safeguards; older backups without a recorded digest are rejected.
+- Automated Windows build #146 passed: 60-minute stability, 14,231 responsiveness probes, 719 stress cycles, 26 UI assertions, 94 ms startup, 17,281,024-byte working set, 1,046,016-byte EXE, 0.078% of one logical core during a 60-second idle sample, unchanged GDI counts and no save failures.
+- Development branch only. Interactive Windows 10/11 and mixed-DPI/virtual-desktop checks, end-to-end manual recovery UI testing and live update to the published V2.4.0 remain outstanding. [Build #146](https://github.com/ny0r/Kapoy-Sticky/actions/runs/47717412624).
 
 ## V2.3.9 — Professional Desktop Edition (development)
 
