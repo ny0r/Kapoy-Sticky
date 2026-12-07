@@ -148,6 +148,14 @@ jobs:
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Invalid product version" }
           $tag = "v$version"
           $digest = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-          gh release create $tag $exe.FullName --target "${{ github.sha }}" --title "Kapoy Sticky $version" --notes "Verified native Windows executable. SHA-256: $digest" --latest
+          $changelog = Get-Content CHANGELOG.md -Raw
+          $pattern = '(?ms)^##\s+v?' + [regex]::Escape($version) + '(?=\s|$)[^\r\n]*\r?\n(.*?)(?=^##\s|\z)'
+          $section = [regex]::Match($changelog, $pattern, [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+          if (!$section.Success -or $section.Groups[1].Value.Trim().Length -lt 20) { throw "Missing release notes for $version" }
+          $changes = $section.Groups[1].Value.Trim()
+          $notesPath = Join-Path $env:RUNNER_TEMP 'kapoy-release-notes.md'
+          $body = "## What's new in $version`n`n$changes`n`n## Download verification`n`nSHA-256: $digest"
+          Set-Content -Path $notesPath -Value $body -Encoding utf8
+          gh release create $tag $exe.FullName --target "${{ github.sha }}" --title "Kapoy Sticky $version" --notes-file $notesPath --latest
           if ($LASTEXITCODE -ne 0) { throw "Release publication failed" }
 
