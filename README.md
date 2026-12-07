@@ -1,5 +1,7 @@
 # Kapoy Sticky
 
+> V2.4.3 candidate: all notes use desktop stacking, including legacy pinned notes. Always-on-top is disabled. Pending verification.
+
 > V2.4.2 candidate corrects the persistent desktop stacking problem with foreground event monitoring. Pending verification.
 
 > V2.4.1 desktop-focus candidate: passive restoration, non-activating Show All and unpinned note stacking fixes. Pending CI and interactive verification.
