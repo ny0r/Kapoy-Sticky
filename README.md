@@ -1,5 +1,7 @@
 # Kapoy Sticky
 
+> V2.4.4 candidate: rendering and scrolling fixes with mandatory desktop stacking retained. Text notes use the native scrollbar for stability. Pending verification.
+
 > V2.4.3 candidate: all notes use desktop stacking, including legacy pinned notes. Always-on-top is disabled. Pending verification.
 
 > V2.4.2 candidate corrects the persistent desktop stacking problem with foreground event monitoring. Pending verification.
