@@ -7,7 +7,9 @@
 - Custom note appearance and system theme matching.
 - Verified daily snapshots, configurable retention and note import/export.
 - Non-intrusive update checks, release notes and deferred update reminders.
-- Windows development-branch CI; publication remains gated on verification.
+- Explicit previous-version recovery for retained executables with a recorded SHA-256 digest; reject unrecorded and mismatched backups.
+- Dashboard selection and filter reset fixes, reminder duplication/snooze safeguards and Unicode-safe truncation.
+- Windows development-branch CI: build #146 passed 60-minute stress testing, 14,231 responsiveness probes, 26 UI assertions, storage and updater tests, and idle CPU measurement. Publication remains gated on interactive desktop and release approval.
 
 ## 2.3.9 — Unreleased
 - Normal desktop window stacking with optional individual pinning; remove focus-based auto-hide.
