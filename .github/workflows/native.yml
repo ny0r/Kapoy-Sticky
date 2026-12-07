@@ -1,7 +1,7 @@
 name: Native Windows build
 on:
   push:
-    branches: [main, v2.4.0-workspace, v2.4.1-desktop-focus, v2.4.2-foreground, v2.4.3-desktop-lock]
+    branches: [main, v2.4.0-workspace, v2.4.1-desktop-focus, v2.4.2-foreground, v2.4.3-desktop-lock, v2.4.4-rendering]
     paths: ['native/**', 'assets/**', 'tools/New-Icon.ps1', '.github/workflows/native.yml']
   workflow_dispatch:
     inputs:
@@ -45,7 +45,7 @@ jobs:
         run: |
           $size = (Get-Item native-output/KapoySticky.exe).Length
           Write-Host "Native EXE bytes: $size"
-          if ("${{ github.ref }}" -eq "refs/heads/v2.4.2-foreground" -and (Get-Item native-output/KapoySticky.exe).VersionInfo.ProductVersion -ne "2.4.2") { throw "Workspace version mismatch" }
+          if ("${{ github.ref }}" -eq "refs/heads/v2.4.4-rendering" -and (Get-Item native-output/KapoySticky.exe).VersionInfo.ProductVersion -ne "2.4.4") { throw "Workspace version mismatch" }
           if ($size -gt 1572864) { throw "Size budget exceeded" }
           $deps = Get-Content native-output/dependencies.txt -Raw
           Write-Host $deps
@@ -69,7 +69,7 @@ jobs:
         run: |
           $report = Join-Path $env:TEMP kapoy-native-smoke.json
           Remove-Item $report -ErrorAction SilentlyContinue
-          $extended = '${{ github.ref }}' -eq 'refs/heads/v2.4.3-desktop-lock'
+          $extended = '${{ github.ref }}' -eq 'refs/heads/v2.4.4-rendering'
           $smokeArgs = if ($extended) { '--ui-smoke --extended' } else { '--ui-smoke' }
           $p = Start-Process native-output/KapoySticky.exe -ArgumentList $smokeArgs -PassThru
           Add-Type @'
@@ -103,7 +103,7 @@ jobs:
           Get-Content $report
           Copy-Item $report native-output/smoke.json
       - name: Measure idle CPU (workspace branch)
-        if: github.ref == 'refs/heads/v2.4.3-desktop-lock'
+        if: github.ref == 'refs/heads/v2.4.4-rendering'
         shell: pwsh
         run: |
           $p = Start-Process native-output/KapoySticky.exe -ArgumentList '--idle-qa' -PassThru
