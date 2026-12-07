@@ -1,5 +1,13 @@
 # Changelog
 
+## V2.4.4 — Rendering and interaction (candidate)
+
+- Use the Rich Edit native scrollbar alone for text notes; eliminate repeated native/custom scrollbar switching during editing.
+- Coalesce custom checklist scrollbar refreshes and skip unchanged paint requests.
+- Suppress redundant note background erasure and route external deactivation through centralized stacking enforcement.
+- Replace the misleading header pin with a favorite star and synchronize favorite indicators.
+- Add selection preservation and single-scrollbar regression assertions. Pending Windows and physical desktop verification.
+
 ## V2.4.3 — Mandatory desktop stacking (candidate)
 
 - Remove the always-on-top bypass for all notes, including previously pinned notes.
