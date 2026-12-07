@@ -1,5 +1,12 @@
 # Changelog
 
+## V2.4.2 — Foreground stacking correction (candidate)
+
+- Monitor system foreground transitions and lower visible unpinned notes without activating or hiding them.
+- Retain pinned notes and preserve note data; clean up event hook at shutdown.
+- Fall back to the existing heartbeat if event registration fails.
+- Pending cross-process regression and Windows CI verification.
+
 ## V2.4.1 — Desktop Focus & Window Stacking (development)
 
 - Restore open notes without stealing foreground focus; Show All no longer activates each note.
