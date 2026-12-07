@@ -1,7 +1,7 @@
 name: Native Windows build
 on:
   push:
-    branches: [main]
+    branches: [main, v2.4.0-workspace]
     paths: ['native/**', 'assets/**', 'tools/New-Icon.ps1', '.github/workflows/native.yml']
   workflow_dispatch:
     inputs:
@@ -14,6 +14,7 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 85
     steps:
       - uses: actions/checkout@v5
       - name: Generate original icon
@@ -44,15 +45,18 @@ jobs:
         run: |
           $size = (Get-Item native-output/KapoySticky.exe).Length
           Write-Host "Native EXE bytes: $size"
-          if ($size -gt 5000000) { throw "Size budget exceeded" }
+          if ("${{ github.ref }}" -eq "refs/heads/v2.4.0-workspace" -and (Get-Item native-output/KapoySticky.exe).VersionInfo.ProductVersion -ne "2.4.0") { throw "Workspace version mismatch" }
+          if ($size -gt 1572864) { throw "Size budget exceeded" }
           $deps = Get-Content native-output/dependencies.txt -Raw
           Write-Host $deps
           if ($deps -match '(?i)(VCRUNTIME|MSVCP[0-9]|hostfxr|coreclr|mscoree)') { throw "External runtime dependency detected" }
       - name: Note migration, startup selection and recovery regression tests
         shell: pwsh
         run: |
+          $errorReport = Join-Path $env:TEMP kapoy-self-test-error.txt
+          Remove-Item $errorReport -ErrorAction SilentlyContinue
           $p = Start-Process native-output/KapoySticky.exe -ArgumentList '--self-test' -Wait -PassThru
-          if ($p.ExitCode -ne 0) { throw "Native regression tests failed" }
+          if ($p.ExitCode -ne 0) { if (Test-Path $errorReport) { Get-Content $errorReport }; throw "Native regression tests failed (exit $($p.ExitCode))" }
       - name: Isolated executable replacement, restart and rollback integration test
         shell: pwsh
         run: |
@@ -65,7 +69,9 @@ jobs:
         run: |
           $report = Join-Path $env:TEMP kapoy-native-smoke.json
           Remove-Item $report -ErrorAction SilentlyContinue
-          $p = Start-Process native-output/KapoySticky.exe -ArgumentList '--ui-smoke' -PassThru
+          $extended = '${{ github.ref }}' -eq 'refs/heads/v2.4.0-workspace'
+          $smokeArgs = if ($extended) { '--ui-smoke --extended' } else { '--ui-smoke' }
+          $p = Start-Process native-output/KapoySticky.exe -ArgumentList $smokeArgs -PassThru
           Add-Type @'
           using System;
           using System.Runtime.InteropServices;
@@ -75,7 +81,7 @@ jobs:
           }
           '@
           $probes = 0
-          $deadline = [DateTime]::UtcNow.AddSeconds(960)
+          $deadline = [DateTime]::UtcNow.AddSeconds($(if ($extended) { 3720 } else { 960 }))
           while (!$p.HasExited -and [DateTime]::UtcNow -lt $deadline) {
             $p.Refresh()
             if ($p.MainWindowHandle -ne [IntPtr]::Zero) {
@@ -86,13 +92,38 @@ jobs:
             Start-Sleep -Milliseconds 250
           }
           if (!$p.HasExited) { $p.Kill(); throw "UI smoke timed out" }
-          if ($probes -lt 2500) { throw "Insufficient responsiveness probes: $probes" }
+          if ($probes -lt $(if ($extended) { 10000 } else { 2500 })) { throw "Insufficient responsiveness probes: $probes" }
           Write-Host "Responsiveness probes passed: $probes"
           if (Test-Path $report) { Get-Content $report }; if ($p.ExitCode -ne 0 -or !(Test-Path $report)) { throw "UI smoke failed (exit $($p.ExitCode))" }
           $data = Get-Content $report -Raw | ConvertFrom-Json
-          if (!$data.taskbarStyleAndIcon) { throw "Window icon or taskbar style missing" }
+          if (!$data.taskbarStyleAndIcon -or !$data.cozySmokeOk -or $data.saveFailed) { throw "Native regression failed" }
+          if ($data.workingSetBytes -gt 20971520) { Write-Warning "Working set exceeds 20 MiB target" }
+          if ($data.startupMs -gt 100) { Write-Warning "Startup exceeds 100 ms target" }
+          if ($data.gdiFinal -gt $data.gdiBaseline) { throw "GDI resource growth" }
           Get-Content $report
           Copy-Item $report native-output/smoke.json
+      - name: Measure idle CPU (workspace branch)
+        if: github.ref == 'refs/heads/v2.4.0-workspace'
+        shell: pwsh
+        run: |
+          $p = Start-Process native-output/KapoySticky.exe -ArgumentList '--idle-qa' -PassThru
+          try {
+            Start-Sleep -Seconds 15
+            $p.Refresh()
+            if ($p.HasExited) { throw "Idle fixture exited early" }
+            $cpuStart = $p.TotalProcessorTime.TotalSeconds
+            $watch = [System.Diagnostics.Stopwatch]::StartNew()
+            Start-Sleep -Seconds 60
+            $p.Refresh()
+            if ($p.HasExited) { throw "Idle fixture exited during sample" }
+            $elapsed = $watch.Elapsed.TotalSeconds
+            $percent = 100 * ($p.TotalProcessorTime.TotalSeconds - $cpuStart) / $elapsed
+            $result = @{ elapsedSeconds = $elapsed; cpuPercentOneCore = $percent; workingSetBytes = $p.WorkingSet64 }
+            $result | ConvertTo-Json | Tee-Object -FilePath native-output/idle.json
+            if ($percent -gt 0.1) { Write-Warning "Idle CPU exceeds 0.1% of one logical core" }
+            if (!$p.WaitForExit(30000)) { throw "Idle fixture did not shut down normally" }
+            if ($p.ExitCode -ne 0) { throw "Idle fixture failed" }
+          } finally { if (!$p.HasExited) { $p.Kill() } }
       - uses: actions/upload-artifact@v5
         with:
           name: KapoySticky-native-x64
@@ -104,6 +135,7 @@ jobs:
           path: |
             native-output/dependencies.txt
             native-output/smoke.json
+            native-output/idle.json
           if-no-files-found: error
       - name: Publish approved standalone executable
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release && github.ref == 'refs/heads/main' }}

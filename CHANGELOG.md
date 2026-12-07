@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.4.0 — Unreleased
+- Optional Windows startup and advanced text editor shortcuts.
+- Dashboard categories, filters, bulk actions, duplicate detection and checklist progress.
+- Local reminders, recurrence, snooze and native notifications.
+- Custom note appearance and system theme matching.
+- Verified daily snapshots, configurable retention and note import/export.
+- Non-intrusive update checks, release notes and deferred update reminders.
+- Explicit previous-version recovery for retained executables with a recorded SHA-256 digest; reject unrecorded and mismatched backups.
+- Dashboard selection and filter reset fixes, reminder duplication/snooze safeguards and Unicode-safe truncation.
+- Windows development-branch CI: build #146 passed 60-minute stress testing, 14,231 responsiveness probes, 26 UI assertions, storage and updater tests, and idle CPU measurement. Publication remains gated on interactive desktop and release approval.
+
 ## 2.3.9 — Unreleased
 - Normal desktop window stacking with optional individual pinning; remove focus-based auto-hide.
 - Restore visible notes on normal startup, save window geometry, restore compact dimensions, snap to monitor work-area edges and minimize placement overlap.
