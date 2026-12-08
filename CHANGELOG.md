@@ -1,5 +1,15 @@
 # Changelog
 
+## V2.5.0 — Cleanup & Refinement Edition
+
+- Remove obsolete internal pin preference state while retaining legacy settings compatibility.
+- Tokenize multi-word dashboard searches once per refresh and skip unchanged scrollbar repaint requests.
+- Center footer glyphs, favorite stars and highlights within button bounds; limit buffered paint transfers to invalidated regions.
+- Prioritize failed update checks and require a fresh check before retrying stale release metadata.
+- Preserve existing local notes, mandatory desktop stacking and verified in-place updater safeguards.
+
+Release candidate; final Windows and interactive desktop verification pending.
+
 ## V2.4.4 — Rendering and interaction (candidate)
 
 - Use the Rich Edit native scrollbar alone for text notes; eliminate repeated native/custom scrollbar switching during editing.
