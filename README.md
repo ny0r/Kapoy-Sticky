@@ -1,5 +1,12 @@
 # Kapoy Sticky
 
+## V2.5.1 — Update Experience (candidate)
+
+- Display formatted release details in a scrollable read-only control without the 220-character preview truncation.
+- Keep installation controls available while reading the changelog; support keyboard focus navigation.
+- Reopen the Notes Dashboard after successful installation, including when start-in-tray is enabled.
+- Retain verified executable replacement, note backup, and rollback protections. Pending Windows CI and desktop acceptance.
+
 ## V2.5.0 — Cleanup & Refinement Edition (release candidate)
 
 - Remove obsolete internal pin preference state while retaining legacy settings compatibility.
