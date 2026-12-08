@@ -8,10 +8,11 @@
 #include <chrono>
 #pragma comment(lib,"bcrypt.lib")
 #include "store.hpp"
+#include "version.h"
 #pragma comment(lib,"winhttp.lib")
 namespace KapoyUpdates {
 inline constexpr wchar_t releasePage[]=L"https://github.com/ny0r/Kapoy-Sticky/releases/latest";
-inline constexpr std::array<int,3> installed{2,4,4};
+inline constexpr std::array<int,3> installed{KAPOY_VERSION_MAJOR,KAPOY_VERSION_MINOR,KAPOY_VERSION_PATCH};
 inline bool version(const std::string& s,std::array<int,3>& out){size_t p=s.size()&&s[0]=='v'?1:0;for(int i=0;i<3;i++){if(p>=s.size()||s[p]<'0'||s[p]>'9')return false;int n=0;while(p<s.size()&&s[p]>='0'&&s[p]<='9'){n=n*10+s[p++]-'0';if(n>9999)return false;}out[i]=n;if(i<2&&(p>=s.size()||s[p++]!='.'))return false;}return p==s.size();}
 struct Result{bool ok=false,available=false;std::string tag,digest,assetId,notes;size_t bytes=0;};
 struct Handle{HINTERNET h{};~Handle(){if(h)WinHttpCloseHandle(h);}Handle(const Handle&)=delete;Handle& operator=(const Handle&)=delete;explicit Handle(HINTERNET value):h(value){}};
