@@ -45,7 +45,7 @@ jobs:
         run: |
           $size = (Get-Item native-output/KapoySticky.exe).Length
           Write-Host "Native EXE bytes: $size"
-          if ("${{ github.ref }}" -eq "refs/heads/upgrade/v2.5.0-cleanup" -and (Get-Item native-output/KapoySticky.exe).VersionInfo.ProductVersion -ne "2.4.4") { throw "Workspace version mismatch" }
+          if ("${{ github.ref }}" -eq "refs/heads/upgrade/v2.5.0-cleanup" -and (Get-Item native-output/KapoySticky.exe).VersionInfo.ProductVersion -ne "2.5.0") { throw "Workspace version mismatch" }
           if ($size -gt 1572864) { throw "Size budget exceeded" }
           $deps = Get-Content native-output/dependencies.txt -Raw
           Write-Host $deps
