@@ -1,5 +1,15 @@
 # Kapoy Sticky
 
+## V2.5.0 — Cleanup & Refinement Edition (release candidate)
+
+- Remove obsolete internal pin preference state while retaining legacy settings compatibility.
+- Tokenize multi-word dashboard searches once per refresh and skip unchanged scrollbar repaint requests.
+- Center footer glyphs, favorite stars and highlights within button bounds; limit buffered paint transfers to invalidated regions.
+- Prioritize failed update checks and require a fresh check before retrying stale release metadata.
+- Preserve existing local notes, mandatory desktop stacking and verified in-place updater safeguards.
+
+Previous baseline builds #164–167 passed Windows CI. Final versioned build, physical desktop acceptance and public live-update verification remain pending.
+
 > V2.4.4 candidate: rendering and scrolling fixes with mandatory desktop stacking retained. Text notes use the native scrollbar for stability. Pending verification.
 
 > V2.4.3 candidate: all notes use desktop stacking, including legacy pinned notes. Always-on-top is disabled. Pending verification.
