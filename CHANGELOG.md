@@ -1,11 +1,21 @@
 # Changelog
 
-## V2.5.1 — Update Experience (candidate)
+## V2.6.0 — Premium Desktop Experience & Stability Edition (candidate)
+
+- Prevent autosave timer starvation, retry failed background saves and preserve recoverable interrupted writes until replacement is durable.
+- Improve note placement, desktop stacking, work-area fitting and DPI-sensitive snapping.
+- Reduce redundant redraws and window geometry updates; refine keyboard focus and pressed button states.
+- Display download progress and attempt verified previous-version reopening after pre-installation failure.
+- Extend recovery, layout, toolbar and updater regression coverage; configure live upgrade verification from V2.5.1.
+
+Final candidate verification is pending. Full per-monitor visual DPI scaling, physical Windows 10/11 compatibility and actual desktop acceptance are not yet certified.
+
+## V2.5.1 — Update Experience (released December 9, 2026)
 
 - Display formatted release details in a scrollable read-only control without the 220-character preview truncation.
 - Keep installation controls available while reading the changelog; support keyboard focus navigation.
 - Reopen the Notes Dashboard after successful installation, including when start-in-tray is enabled.
-- Retain verified executable replacement, note backup, and rollback protections. Pending Windows CI and desktop acceptance.
+- Retain verified executable replacement, note backup, and rollback protections. Automated Windows CI passed; physical desktop acceptance remains unconfirmed.
 
 ## V2.5.0 — Cleanup & Refinement Edition
 
