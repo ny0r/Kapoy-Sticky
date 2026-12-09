@@ -45,7 +45,7 @@ jobs:
         run: |
           $size = (Get-Item native-output/KapoySticky.exe).Length
           Write-Host "Native EXE bytes: $size"
-          if ("${{ github.ref }}" -eq "refs/heads/upgrade/v2.6.0-desktop-stability" -and (Get-Item native-output/KapoySticky.exe).VersionInfo.ProductVersion -ne "2.5.1") { throw "Workspace version mismatch" }
+          if ("${{ github.ref }}" -eq "refs/heads/upgrade/v2.6.0-desktop-stability" -and (Get-Item native-output/KapoySticky.exe).VersionInfo.ProductVersion -ne "2.6.0") { throw "Workspace version mismatch" }
           if ($size -gt 1572864) { throw "Size budget exceeded" }
           $deps = Get-Content native-output/dependencies.txt -Raw
           Write-Host $deps
@@ -158,4 +158,10 @@ jobs:
           Set-Content -Path $notesPath -Value $body -Encoding utf8
           gh release create $tag $exe.FullName --target "${{ github.sha }}" --title "Kapoy Sticky $version" --notes-file $notesPath --latest
           if ($LASTEXITCODE -ne 0) { throw "Release publication failed" }
-
+  verify-published-update:
+    needs: build
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release && github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/live-update.yml
