@@ -1,7 +1,7 @@
 name: Native Windows build
 on:
   push:
-    branches: [main, v2.4.0-workspace, v2.4.1-desktop-focus, v2.4.2-foreground, v2.4.3-desktop-lock, v2.4.4-rendering, 'upgrade/v2.5.0-cleanup', 'upgrade/v2.5.1-update-experience', 'upgrade/v2.6.0-desktop-stability']
+    branches: [main, v2.4.0-workspace, v2.4.1-desktop-focus, v2.4.2-foreground, v2.4.3-desktop-lock, v2.4.4-rendering, 'upgrade/v2.5.0-cleanup', 'upgrade/v2.5.1-update-experience', 'upgrade/v2.6.0-desktop-stability', 'upgrade/v2.7.0-productivity']
     paths: ['native/**', 'assets/**', 'tools/New-Icon.ps1', 'tools/Test-CandidateUpgrade.ps1', '.github/workflows/native.yml']
   workflow_dispatch:
     inputs:
@@ -14,7 +14,7 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
-    timeout-minutes: 85
+    timeout-minutes: 155
     steps:
       - uses: actions/checkout@v5
       - name: Generate original icon
@@ -69,7 +69,7 @@ jobs:
         run: |
           $report = Join-Path $env:TEMP kapoy-native-smoke.json
           Remove-Item $report -ErrorAction SilentlyContinue
-          $extended = '${{ github.ref }}' -eq 'refs/heads/upgrade/v2.6.0-desktop-stability'
+          $extended = '${{ github.ref }}' -eq 'refs/heads/upgrade/v2.7.0-productivity'
           $smokeArgs = if ($extended) { '--ui-smoke --extended' } else { '--ui-smoke' }
           $p = Start-Process native-output/KapoySticky.exe -ArgumentList $smokeArgs -PassThru
           Add-Type @'
@@ -81,7 +81,7 @@ jobs:
           }
           '@
           $probes = 0
-          $deadline = [DateTime]::UtcNow.AddSeconds($(if ($extended) { 3720 } else { 960 }))
+          $deadline = [DateTime]::UtcNow.AddSeconds($(if ($extended) { 7320 } else { 960 }))
           while (!$p.HasExited -and [DateTime]::UtcNow -lt $deadline) {
             $p.Refresh()
             if ($p.MainWindowHandle -ne [IntPtr]::Zero) {
@@ -92,7 +92,7 @@ jobs:
             Start-Sleep -Milliseconds 250
           }
           if (!$p.HasExited) { $p.Kill(); throw "UI smoke timed out" }
-          if ($probes -lt $(if ($extended) { 10000 } else { 2500 })) { throw "Insufficient responsiveness probes: $probes" }
+          if ($probes -lt $(if ($extended) { 20000 } else { 2500 })) { throw "Insufficient responsiveness probes: $probes" }
           Write-Host "Responsiveness probes passed: $probes"
           if (Test-Path $report) { Get-Content $report }; if ($p.ExitCode -ne 0 -or !(Test-Path $report)) { throw "UI smoke failed (exit $($p.ExitCode))" }
           $data = Get-Content $report -Raw | ConvertFrom-Json
@@ -103,7 +103,7 @@ jobs:
           Get-Content $report
           Copy-Item $report native-output/smoke.json
       - name: Measure idle CPU (workspace branch)
-        if: github.ref == 'refs/heads/upgrade/v2.6.0-desktop-stability'
+        if: github.ref == 'refs/heads/upgrade/v2.7.0-productivity'
         shell: pwsh
         run: |
           $p = Start-Process native-output/KapoySticky.exe -ArgumentList '--idle-qa' -PassThru
