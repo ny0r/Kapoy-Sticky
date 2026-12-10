@@ -2,7 +2,7 @@ name: Native Windows build
 on:
   push:
     branches: [main, v2.4.0-workspace, v2.4.1-desktop-focus, v2.4.2-foreground, v2.4.3-desktop-lock, v2.4.4-rendering, 'upgrade/v2.5.0-cleanup', 'upgrade/v2.5.1-update-experience', 'upgrade/v2.6.0-desktop-stability']
-    paths: ['native/**', 'assets/**', 'tools/New-Icon.ps1', '.github/workflows/native.yml']
+    paths: ['native/**', 'assets/**', 'tools/New-Icon.ps1', 'tools/Test-CandidateUpgrade.ps1', '.github/workflows/native.yml']
   workflow_dispatch:
     inputs:
       publish_release:
@@ -124,6 +124,15 @@ jobs:
             if (!$p.WaitForExit(30000)) { throw "Idle fixture did not shut down normally" }
             if ($p.ExitCode -ne 0) { throw "Idle fixture failed" }
           } finally { if (!$p.HasExited) { $p.Kill() } }
+      - name: Verify candidate with actual previously shipped updater
+        if: github.ref == 'refs/heads/upgrade/v2.6.0-desktop-stability' || github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ((Get-Item native-output/KapoySticky.exe).VersionInfo.ProductVersion -eq '2.6.0') {
+            ./tools/Test-CandidateUpgrade.ps1 -Candidate native-output/KapoySticky.exe
+          }
       - uses: actions/upload-artifact@v5
         with:
           name: KapoySticky-native-x64
@@ -136,6 +145,7 @@ jobs:
             native-output/dependencies.txt
             native-output/smoke.json
             native-output/idle.json
+            native-output/candidate-upgrade.json
           if-no-files-found: error
       - name: Publish approved standalone executable
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release && github.ref == 'refs/heads/main' }}
