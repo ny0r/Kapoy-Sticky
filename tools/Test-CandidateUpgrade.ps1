@@ -2,17 +2,17 @@ param([Parameter(Mandatory=$true)][string]$Candidate)
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'This test requires an isolated GitHub-hosted runner.' }
 $Candidate = (Resolve-Path $Candidate).Path
-if ((Get-Item $Candidate).VersionInfo.ProductVersion -ne '2.6.0') { throw 'Unexpected candidate version' }
+if ((Get-Item $Candidate).VersionInfo.ProductVersion -ne '2.7.0') { throw 'Unexpected candidate version' }
 $root = Join-Path $env:RUNNER_TEMP ('kapoy-upgrade-' + [guid]::NewGuid())
 New-Item -ItemType Directory -Path $root | Out-Null
 $target = Join-Path $root 'KapoySticky.exe'
-gh release download v2.5.1 --repo ny0r/Kapoy-Sticky --pattern KapoySticky.exe --dir $root
+gh release download v2.6.0 --repo ny0r/Kapoy-Sticky --pattern KapoySticky.exe --dir $root
 if ($LASTEXITCODE -ne 0) { throw 'Previous official executable unavailable' }
-$release = gh api repos/ny0r/Kapoy-Sticky/releases/tags/v2.5.1 | ConvertFrom-Json
+$release = gh api repos/ny0r/Kapoy-Sticky/releases/tags/v2.6.0 | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0) { throw 'Previous release metadata unavailable' }
 $asset = $release.assets | Where-Object name -eq 'KapoySticky.exe'
 $oldHash = (Get-FileHash $target -Algorithm SHA256).Hash.ToLowerInvariant()
-if ($asset.digest -ne ('sha256:' + $oldHash) -or (Get-Item $target).VersionInfo.ProductVersion -ne '2.5.1') { throw 'Previous official executable verification failed' }
+if ($asset.digest -ne ('sha256:' + $oldHash) -or (Get-Item $target).VersionInfo.ProductVersion -ne '2.6.0') { throw 'Previous official executable verification failed' }
 $digest = (Get-FileHash $Candidate -Algorithm SHA256).Hash.ToLowerInvariant()
 if (Get-Process KapoySticky -ErrorAction SilentlyContinue) { throw 'Another Kapoy process is running' }
 $data = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'KapoySticky'
@@ -72,7 +72,7 @@ try {
     if (!$updater.WaitForExit(90000)) { throw 'Previous updater helper timed out' }
     if ($updater.ExitCode -ne 0) { throw "Previous helper failed: $($updater.ExitCode)" }
     if ((Get-FileHash $target -Algorithm SHA256).Hash.ToLowerInvariant() -ne $digest) { throw 'Candidate executable digest mismatch' }
-    if ((Get-Item $target).VersionInfo.ProductVersion -ne '2.6.0') { throw 'Replacement version mismatch' }
+    if ((Get-Item $target).VersionInfo.ProductVersion -ne '2.7.0') { throw 'Replacement version mismatch' }
     $deadline = [DateTime]::UtcNow.AddSeconds(40)
     do {
         $new = Get-Process KapoySticky -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $target } | Select-Object -First 1
@@ -84,8 +84,8 @@ try {
     } while ([DateTime]::UtcNow -lt $deadline)
     if (!$passed) { throw 'Updated application did not visibly reopen dashboard and notification' }
     if ((Get-FileHash $notes -Algorithm SHA256).Hash -ne $notesHash) { throw 'Note fixture changed' }
-    @{ previousVersion = '2.5.1'; candidateVersion = '2.6.0'; previousHash = $oldHash; candidateHash = $digest; dashboardVisible = $true; notificationVisible = $true; notesPreserved = $true } | ConvertTo-Json | Set-Content (Join-Path (Split-Path $Candidate) 'candidate-upgrade.json')
-    Write-Host 'Verified shipped V2.5.1 helper replaced candidate, reopened dashboard and notification from tray mode, and preserved notes.'
+    @{ previousVersion = '2.6.0'; candidateVersion = '2.7.0'; previousHash = $oldHash; candidateHash = $digest; dashboardVisible = $true; notificationVisible = $true; notesPreserved = $true } | ConvertTo-Json | Set-Content (Join-Path (Split-Path $Candidate) 'candidate-upgrade.json')
+    Write-Host 'Verified shipped V2.6.0 helper replaced candidate, reopened dashboard and notification from tray mode, and preserved notes.'
 } finally {
     if ($updater -and !$updater.HasExited) { Stop-Process -Id $updater.Id -Force; $updater.WaitForExit() }
     if ($parent -and !$parent.HasExited) { Stop-Process -Id $parent.Id -Force; $parent.WaitForExit() }
