@@ -45,7 +45,7 @@ jobs:
         run: |
           $size = (Get-Item native-output/KapoySticky.exe).Length
           Write-Host "Native EXE bytes: $size"
-          if ("${{ github.ref }}" -eq "refs/heads/upgrade/v2.6.0-desktop-stability" -and (Get-Item native-output/KapoySticky.exe).VersionInfo.ProductVersion -ne "2.6.0") { throw "Workspace version mismatch" }
+          if ("${{ github.ref }}" -eq "refs/heads/upgrade/v2.7.0-productivity" -and (Get-Item native-output/KapoySticky.exe).VersionInfo.ProductVersion -ne "2.7.0") { throw "Workspace version mismatch" }
           if ($size -gt 1572864) { throw "Size budget exceeded" }
           $deps = Get-Content native-output/dependencies.txt -Raw
           Write-Host $deps
@@ -120,17 +120,18 @@ jobs:
             $percent = 100 * ($p.TotalProcessorTime.TotalSeconds - $cpuStart) / $elapsed
             $result = @{ elapsedSeconds = $elapsed; cpuPercentOneCore = $percent; workingSetBytes = $p.WorkingSet64 }
             $result | ConvertTo-Json | Tee-Object -FilePath native-output/idle.json
-            if ($percent -gt 0.1) { Write-Warning "Idle CPU exceeds 0.1% of one logical core" }
+            if ($percent -gt 0.05) { Write-Warning "Idle CPU exceeds 0.05% of one logical core" }
+            if ($result.workingSetBytes -gt 20971520) { Write-Warning "Idle working set exceeds 20 MiB target" }
             if (!$p.WaitForExit(30000)) { throw "Idle fixture did not shut down normally" }
             if ($p.ExitCode -ne 0) { throw "Idle fixture failed" }
           } finally { if (!$p.HasExited) { $p.Kill() } }
       - name: Verify candidate with actual previously shipped updater
-        if: github.ref == 'refs/heads/upgrade/v2.6.0-desktop-stability' || github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/upgrade/v2.7.0-productivity' || github.ref == 'refs/heads/main'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ((Get-Item native-output/KapoySticky.exe).VersionInfo.ProductVersion -eq '2.6.0') {
+          if ((Get-Item native-output/KapoySticky.exe).VersionInfo.ProductVersion -eq '2.7.0') {
             ./tools/Test-CandidateUpgrade.ps1 -Candidate native-output/KapoySticky.exe
           }
       - uses: actions/upload-artifact@v5
