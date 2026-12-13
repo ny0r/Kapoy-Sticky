@@ -1,6 +1,17 @@
 # Kapoy Sticky
 
-## V2.6.0 — Premium Desktop Experience & Stability Edition (candidate)
+## V2.7.0 — Smart Productivity & Visual Refinement Edition (candidate)
+
+- Replace duplicate footer favorite with persistent Lock Note; preserve header favorite and checklist protection.
+- Add note-local search, first-line title, statistics, undo/redo access and estimated fit-to-content height.
+- Save reusable templates locally, prompt for editable placeholders, insert/copy text, access session-local recent notes and optionally double-click titles to copy.
+- Add six application palettes with legacy settings migration, typing font choices, paragraph spacing and compact/full toolbar switching; retain existing sticker colors.
+- Keep bounded per-note revision snapshots with restore-as-copy, reduce redundant backup parsing and recover canonical notes from the newest valid daily snapshot if immediate recovery copies fail.
+- Extend native Windows testing to 5,000-note persistence and 120-minute responsiveness, with candidate installation via the actual shipped V2.6.0 updater and post-publication network verification.
+
+The development build #209 passed before version synchronization. Final versioned candidate verification, physical Windows 10/11 desktop acceptance, full per-monitor DPI scaling and exact themed native scrollbar rendering remain outstanding. Idle memory and CPU goals are measurement targets rather than release guarantees.
+
+## V2.6.0 — Premium Desktop Experience & Stability Edition (released December 10, 2026)
 
 - Prevent autosave timer starvation, retry failed background saves and preserve recoverable interrupted writes until replacement is durable.
 - Improve note placement, desktop stacking, work-area fitting and DPI-sensitive snapping.
@@ -8,7 +19,7 @@
 - Display download progress and attempt verified previous-version reopening after pre-installation failure.
 - Extend recovery, layout, toolbar and updater regression coverage; configure live upgrade verification from V2.5.1.
 
-Final candidate verification is pending. Full per-monitor visual DPI scaling, physical Windows 10/11 compatibility and actual desktop acceptance are not yet certified.
+Published as a standalone executable. Public V2.5.1 upgrade verification passed after retesting. Physical desktop acceptance and full per-monitor DPI scaling remain unverified.
 
 ## V2.5.1 — Update Experience (released December 9, 2026)
 
