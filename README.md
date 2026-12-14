@@ -1,138 +1,210 @@
-# Kapoy Sticky
+<div align="center">
+  <img src="assets/kapoy.svg" alt="Kapoy Sticky logo" width="96" height="96">
 
-## V2.7.0 — Smart Productivity & Visual Refinement Edition (candidate)
+  <h1>Kapoy Sticky</h1>
+  <p><strong>Small notes. Smoother workflows.</strong></p>
+  <p>A lightweight, cozy sticky-note workspace for Windows.<br>Capture ideas, organize tasks, and reuse everyday text — all from your desktop.</p>
 
-- Replace duplicate footer favorite with persistent Lock Note; preserve header favorite and checklist protection.
-- Add note-local search, first-line title, statistics, undo/redo access and estimated fit-to-content height.
-- Save reusable templates locally, prompt for editable placeholders, insert/copy text, access session-local recent notes and optionally double-click titles to copy.
-- Add six application palettes with legacy settings migration, typing font choices, paragraph spacing and compact/full toolbar switching; retain existing sticker colors.
-- Keep bounded per-note revision snapshots with restore-as-copy, reduce redundant backup parsing and recover canonical notes from the newest valid daily snapshot if immediate recovery copies fail.
-- Extend native Windows testing to 5,000-note persistence and 120-minute responsiveness, with candidate installation via the actual shipped V2.6.0 updater and post-publication network verification.
+  <a href="https://github.com/ny0r/Kapoy-Sticky/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/ny0r/Kapoy-Sticky?style=flat-square&label=release&color=527c67"></a>
+  <a href="https://github.com/ny0r/Kapoy-Sticky/actions/workflows/native.yml"><img alt="Native Windows build" src="https://github.com/ny0r/Kapoy-Sticky/actions/workflows/native.yml/badge.svg?branch=main"></a>
+  <img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-3979b6?style=flat-square">
+  <img alt="Local storage" src="https://img.shields.io/badge/storage-local-9277b7?style=flat-square">
+  <img alt="Native C++" src="https://img.shields.io/badge/native-C%2B%2B17-66788a?style=flat-square">
 
-The development build #209 passed before version synchronization. Final versioned candidate verification, physical Windows 10/11 desktop acceptance, full per-monitor DPI scaling and exact themed native scrollbar rendering remain outstanding. Idle memory and CPU goals are measurement targets rather than release guarantees.
+  <p><a href="https://github.com/ny0r/Kapoy-Sticky/releases/latest/download/KapoySticky.exe"><strong>Download KapoySticky.exe</strong></a> · <a href="https://github.com/ny0r/Kapoy-Sticky/releases">Releases</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://github.com/ny0r/Kapoy-Sticky/issues">Report an issue</a></p>
+</div>
 
-## V2.6.0 — Premium Desktop Experience & Stability Edition (released December 10, 2026)
+---
 
-- Prevent autosave timer starvation, retry failed background saves and preserve recoverable interrupted writes until replacement is durable.
-- Improve note placement, desktop stacking, work-area fitting and DPI-sensitive snapping.
-- Reduce redundant redraws and window geometry updates; refine keyboard focus and pressed button states.
-- Display download progress and attempt verified previous-version reopening after pre-installation failure.
-- Extend recovery, layout, toolbar and updater regression coverage; configure live upgrade verification from V2.5.1.
+## Get started
 
-Published as a standalone executable. Public V2.5.1 upgrade verification passed after retesting. Physical desktop acceptance and full per-monitor DPI scaling remain unverified.
+**Latest verified release: [V2.7.0 — Smart Productivity & Visual Refinement](https://github.com/ny0r/Kapoy-Sticky/releases/tag/v2.7.0)** · December 14, 2026 (UTC+8) · 1.10 MiB.
 
-## V2.5.1 — Update Experience (released December 9, 2026)
+1. Download the [official standalone EXE](https://github.com/ny0r/Kapoy-Sticky/releases/latest/download/KapoySticky.exe).
+2. Save it in a writable folder of your choice and launch it.
+3. Press **Ctrl + Alt + N** to create a note, or **Ctrl + Alt + D** to open the Notes Dashboard.
 
-- Display formatted release details in a scrollable read-only control without the 220-character preview truncation.
-- Keep installation controls available while reading the changelog; support keyboard focus navigation.
-- Reopen the Notes Dashboard after successful installation, including when start-in-tray is enabled.
-- Retain verified executable replacement, note backup, and rollback protections. Automated Windows CI passed; physical desktop acceptance remains unconfirmed.
+Already using Kapoy Sticky? Use **Settings → Updates → Check for updates** instead of downloading another copy.
 
-## V2.5.0 — Cleanup & Refinement Edition (release candidate)
+No ZIP extraction, installer, separate .NET runtime, or Visual C++ Redistributable is required for the native x64 release. Intended for modern Windows x64 desktops; see [verification and known limitations](#verification-and-known-limitations) for the tested scope.
 
-- Remove obsolete internal pin preference state while retaining legacy settings compatibility.
-- Tokenize multi-word dashboard searches once per refresh and skip unchanged scrollbar repaint requests.
-- Center footer glyphs, favorite stars and highlights within button bounds; limit buffered paint transfers to invalidated regions.
-- Prioritize failed update checks and require a fresh check before retrying stale release metadata.
-- Preserve existing local notes, mandatory desktop stacking and verified in-place updater safeguards.
+## Features at a glance
 
-Previous baseline builds #164–167 passed Windows CI. Final versioned build, physical desktop acceptance and public live-update verification remain pending.
+| Workspace | Productivity | Personalization | Protection |
+| --- | --- | --- | --- |
+| Rich-text notes and checklists | Reusable templates | Six application themes | Persistent note lock |
+| Searchable dashboard | Editable placeholders | Custom sticker colors | Atomic local autosave |
+| Favorites and categories | Find within a note | Adjustable opacity | Version history |
+| Archive and recoverable Trash | Plain and formatted copy | Font and line spacing | Daily backups |
+| Local reminders | Auto-title and statistics | Compact/full toolbar | Verified in-place updates |
 
-> V2.4.4 candidate: rendering and scrolling fixes with mandatory desktop stacking retained. Text notes use the native scrollbar for stability. Pending verification.
+### Desktop workspace
 
-> V2.4.3 candidate: all notes use desktop stacking, including legacy pinned notes. Always-on-top is disabled. Pending verification.
+- Resizable notes with saved positions and sizes, overlap-aware placement, and monitor-edge snapping.
+- Normal desktop stacking: notes remain open behind other apps rather than forcing themselves always on top.
+- Dashboard search, category and color filters, favorites, duplicate detection, archive, Trash, and multi-selection.
+- Editable checklists, rich-text formatting, one-time/daily/weekly reminders, and optional launch with Windows or start in tray. Reminders require the app to be running.
 
-> V2.4.2 candidate corrects the persistent desktop stacking problem with foreground event monitoring. Pending verification.
+### New in V2.7.0
 
-> V2.4.1 desktop-focus candidate: passive restoration, non-activating Show All and unpinned note stacking fixes. Pending CI and interactive verification.
+- **Lock Note:** use the footer lock to protect text, title and checklist changes; the header star remains the favorite control.
+- **Note tools:** find text with `Ctrl+F`, use the first line as a title, view word and character counts, undo/redo, and estimate a height that fits the content.
+- **Reusable templates:** save notes as templates, fill editable fields, insert or copy reusable text, and access up to 12 recently copied notes during the current session.
+- **Quick copy:** optionally double-click a note title to copy its full plain text.
+- **Note history:** retain bounded, timestamped content snapshots (up to 12 per note, subject to size limits) and restore a revision as a separate note.
 
-Native Windows x64 sticky notes, built with C++/Win32. The current native edition is a portable standalone executable with local note storage, pastel animal companions, Light and Midnight Pastel themes, and verified in-place updates.
+### Reuse your everyday text
 
-## V2.4.0 — Intelligent Workspace Edition (development)
+1. Create a note containing a frequently used response, message, or checklist.
+2. Right-click the note frame and choose **Save as template**.
+3. Add placeholders such as `{{Customer Name}}` or `{{Date}}` directly to the template text.
+4. From another note, open **Template library — insert or copy** and select the template. Fill each prompted field to generate the text.
 
-- Optional launch with Windows, normal desktop stacking and existing global shortcuts.
-- Ctrl-click HTTP/HTTPS links, rich-text highlighting, font size, paragraph alignment and plain paste.
-- Dashboard right-click menus: categories, color filtering, exact duplicate detection, bulk favorites and Ctrl-click multi-selection.
-- Local reminders: one-time, daily or weekly recurrence, snooze, dismiss and tray notifications while running.
-- Custom colors, 70–100% opacity, default typing font size, minimal toolbar and optional system theme matching.
-- Local JSON/TXT import; TXT/RTF/JSON note export (RTF requires rich-text content); verified daily backups, 7–90 snapshot retention and non-destructive restore.
-- Non-intrusive update notification, release notes, progress and one-hour reminder; retained SHA-256 verification, backup and automatic rollback.
-- Manual previous-version recovery uses a recorded SHA-256 digest, explicit consent, note backup and existing executable preflight/rollback safeguards; older backups without a recorded digest are rejected.
-- Automated Windows build #146 passed: 60-minute stability, 14,231 responsiveness probes, 719 stress cycles, 26 UI assertions, 94 ms startup, 17,281,024-byte working set, 1,046,016-byte EXE, 0.078% of one logical core during a 60-second idle sample, unchanged GDI counts and no save failures.
-- Development branch only. Interactive Windows 10/11 and mixed-DPI/virtual-desktop checks, end-to-end manual recovery UI testing and live update to the published V2.4.0 remain outstanding. [Build #146](https://github.com/ny0r/Kapoy-Sticky/actions/runs/47717412624).
+**Example template**
 
-## V2.3.9 — Professional Desktop Edition (development)
+```text
+Hello {{Customer Name}},
 
-- Normal Windows stacking: unpinned notes remain open behind other applications. Individual pinning is optional. Win+D follows Windows shell behavior.
-- Geometry persistence, edge snapping, overlap-aware placement, compact size restoration.
-- Ctrl+S save, redo shortcuts, double-click header collapse, multi-word search and dynamic tooltips.
-- Appearance, Behavior and Updates settings tabs with reset appearance and backup import.
-- Existing note contents, explicit pin preferences and updater protections retained.
-- Native Windows CI gates publication; interactive Windows 10/11, mixed-DPI and live-update checks remain outstanding.
+Thank you for your order. I've updated the RSVP date to {{Date}}.
+Please review your updated proof.
+```
 
-## V2.3.6 — Resize, Window Behavior & UI Reliability Edition (published)
+The original template remains unchanged. Up to 16 distinct fields can be prompted; repeated field names reuse the same answer.
 
-- Buffered sticky-note rendering and batched child-control layout during resizing.
-- Eleven evenly spaced footer actions, hover highlights and explicit tooltip event forwarding.
-- Show all opens active notes and minimizes the dashboard.
-- Removed the redundant header ellipsis; pin, collapse and close remain.
-- Existing notes, checklists, tags, colors, positions and settings are retained.
-- SHA-256 checked updater, pre-update backup, restart/rollback protection and scoped cleanup.
+## Make it yours
 
-**Release status:** development; see [Windows CI](https://github.com/ny0r/Kapoy-Sticky/actions/workflows/native.yml) for test results and [official releases](https://github.com/ny0r/Kapoy-Sticky/releases/latest) for the published executable. Visual verification on a real Windows desktop remains necessary.
+Choose an application palette in **Settings → Appearance**. Existing note colors are independent of the workspace theme.
 
-## Usage
+| Theme | Look |
+| --- | --- |
+| Minimal Light | Warm neutral surfaces |
+| Midnight Pastel | Soft, dark pastel accents |
+| AMOLED Black | Near-black surfaces |
+| Forest Dark | Deep green accents |
+| Ocean Blue | Cool navy and blue |
+| Lavender | Soft violet surfaces |
 
-Download the official standalone executable, or use Settings → Check for updates in an existing installation. Notes are stored locally under `%LOCALAPPDATA%\KapoySticky`. Global shortcuts: Ctrl+Alt+N (new note), Ctrl+Alt+D (dashboard), Ctrl+Alt+F (search). No manual ZIP extraction is necessary for official releases.
+System theme following is also available. Customize individual notes with colors, original animal companions and moods, 70–100% opacity, typing font size and family, line spacing, and a compact toolbar.
 
-## Historical editions
+## Keyboard shortcuts
 
-The following historical notes describe earlier WPF and native development editions; not every legacy feature is present in the current native executable.
+| Shortcut | Action | Scope |
+| --- | --- | --- |
+| `Ctrl + Alt + N` | New note | Global |
+| `Ctrl + Alt + D` | Open Notes Dashboard | Global |
+| `Ctrl + Alt + F` | Open dashboard and focus search | Global |
+| `Ctrl + F` | Find in note / focus dashboard search | Active window |
+| `Ctrl + S` | Save notes | Note / dashboard |
+| `Ctrl + Shift + C` | Copy entire note as plain text | Note |
+| `Ctrl + Shift + D` | Duplicate note | Note |
+| `Ctrl + Shift + V` | Paste plain text | Text editor |
+| `Ctrl + Z` / `Ctrl + Y` | Undo / redo | Text editor |
+| `Ctrl + Shift + H` | Toggle highlight | Text editor |
+| `Ctrl + L` / `Ctrl + E` / `Ctrl + R` | Align left / center / right | Text editor |
+| `Ctrl + Tab` | Move keyboard focus among note controls | Note |
 
-## V2.2 development preview
-Single-executable user artifact, themed note/checklist/dashboard scrollbars, formatted and plain-text copy, duplication, favorites, compact note size, task entry, keyboard shortcuts and daily local backups (up to 14 snapshots). Five-minute Windows regression gate. Official publication is withheld pending desktop stability and UI verification.
+Global shortcuts require Kapoy Sticky to be running and may conflict with other apps that register the same keys.
 
-# Kapoy Sticky
-Native offline sticky notes for Windows, built with C# and WPF (.NET 10).
-## V1.1 Cozy Desktop
-Borderless notes, rounded chrome, fade-in animation, gradient option, rich text (bold/italic/underline), hidden notes, monitor-aware placement (system DPI), focus island, optional Windows startup, and GitHub update notifications. Global shortcuts: Ctrl+Alt+N (new), Ctrl+Alt+D (dashboard), Ctrl+Alt+F (focus). Update checks use GitHub only; notes remain local.
-## V1.2 Smart Productivity
-33 gradient presets and custom HEX previews, dark controls, expandable focus island, folders/tags/favorites, archive/trash/restore, planner with local reminders and day-based recurrence, rich text undo/redo, JSON import/export, and SHA-256 checked update downloads. Updates launch from a versioned local folder; old executables are retained. Reminders require the app to be running. All notes remain local; update checks contact GitHub.
-## V1.2.1 Reliability & Polish
-Vector action icons with accessible names, collapsible formatting toolbar, debounced rich text and search, idle focus timer suspension, and automated 1,000-note model benchmark. Interactive startup and mixed-DPI testing remain manual.
-## V1.3 Desktop Experience
-Desktop widget manager (show, hide, arrange), personalized note size, opacity and gradient angle, configurable focus/break duration, local seven-day focus history, checklist editing, rich-text lists, workspace dashboard, optional Start menu shortcut and per-user installer. Preferences are stored separately in desktop.json. No analytics are transmitted. Existing note storage is unchanged.
-## V1.4 Performance and Intelligence
-Generated JSON serialization, durable streaming saves, faster import deduplication, seven-run median model benchmarks, AMOLED workspace, five quick-capture templates (Ctrl+Alt+Q), pending-task widget, priority levels, reminder snooze and dismiss, and Windows media keys in the expanded focus island. The media keys target the active Windows media session; track metadata is not displayed. Notes remain local.
-## V1.5 Cozy Desktop
-Pastel-first rounded notes, original vector mood companions, floating advanced actions, separate text and checklist views, and optional dark workspace mode. Existing note colors and content are preserved. Dark mode applies to newly opened workspace windows. Inspired by cozy minimalist sticky-note apps; not an exact reproduction of Stiki.
-## V1.5.1 Branding & Icon
-Original pastel yellow companion artwork is embedded in the executable and WPF windows, notification area, Start menu/desktop shortcuts and setup package. Nine ICO resolutions (16–256 px) are generated from assets/kapoy.svg using tools/New-Icon.ps1 during Windows builds. Existing notes and preferences are unchanged. Windows may cache previous shortcut icons.
-## V1.6 Simple Cozy Notes
-Focused sticky-note editor with pastel header, new/menu/close icons, bottom rich-text formatting and image insertion controls, checklist mode, compact color popup, notes list and recoverable trash. Focus, planner, analytics, widgets and quick capture are no longer exposed or started. Legacy data fields remain intact for compatibility. Ctrl+Alt+N creates a note; Ctrl+Alt+D opens the notes list.
-## V1.6.1 Companion Icons
-Small original vector companions appear beside the three-dot menu and on notes list cards. Yellow notes use peach bunnies, mint notes mint bunnies, pink notes lilac bunnies, lavender notes pink hearts; other colors use cloud, bear, cat or moon artwork. Companions change automatically with note color, including legacy colors. No additional productivity controls or data migration.
-## V1.6.2 Lightweight & Startup
-Sticky notes are visible in the Windows taskbar with a stable app identity. Reopening the app activates the notes list. The first visible note opens before remaining notes are restored; automatic update checks are delayed by eight seconds. The optional KapoySticky-Lite.exe uses the installed .NET 10 Desktop Runtime (x64), reducing download size. The standard standalone EXE and installer still bundle the runtime. Existing notes are unchanged.
-## V2.0 Native Lightweight (build verification pending)
-Native x64 Win32 C++ implementation in native/. Static CRT, no .NET runtime at launch, original app icon, pastel editor, vector companions, RichEdit formatting and image insertion, native menus, editable checklist text and local JSON storage. Existing WPF source remains available. The native interface is not pixel-identical to WPF; image persistence and desktop visual parity require additional validation. Build and release checks are in .github/workflows/native.yml.
-## V2.0.2 Startup Behavior
-Open previously visible notes directly, or reopen the most recently opened non-archived, non-trashed note when all are hidden. Older notes without opening timestamps use last array entry as fallback. Empty storage creates one blank note; archive/trash-only storage stays in the tray without a popup. Notes list remains available manually. Native stability and size checks are retained.
-## V2.0.3 UI Polish & Stability (verification pending)
-Borderless rounded native notes, cascading placement, searchable pastel note cards, Windows Jump List tasks, tray actions, and persistent default color/pinning settings. Safe legacy restoration defaults to plain text; original legacy rich-text payload is retained on migration. Embedded pictures and exact formatting parity require manual validation. Extended 30-second multi-note responsiveness smoke test.
-## V2.0.4 List-first startup and diagnostics
-Normal launch opens the Notes List without creating or restoring any sticky note automatically. Explicit taskbar actions retain their behavior. Rounded window regions are updated only when dimensions change. Local diagnostics.log records UI stages and heartbeat stalls without note contents. Freeze root cause remains under investigation.
-## V2.1 Cozy Companion (development)
-Native cream dashboard with title/text/tag search, filters, pastel cards, eight independent expressive moods, companion creation with live preview, persistent default settings and existing local note storage. No Pro features or subscription limits. Legacy formatting recovery and desktop freeze diagnosis remain under investigation.
-## Download
-[Official releases](https://github.com/ny0r/Kapoy-Sticky/releases)
+## Your data and backups
 
-Open the repository Actions tab, select a successful Windows build, and download the KapoySticky-win-x64 artifact. Extract and run KapoySticky.exe. No .NET installation is required for the self-contained build.
-## Features
-Resizable floating notes, pinning, eight colors and moods, editable checklists, search dashboard, tray menu, focus/break timer, automatic local saving and backup recovery.
-## Data
-Stored in %LOCALAPPDATA%/KapoySticky/notes.json. Previous PowerShell notes are imported once by ID; original data is left untouched.
+Notes are saved locally; ordinary editing does not require an internet connection. Update checks and downloads contact the official release service.
+
+```text
+%LOCALAPPDATA%\KapoySticky\
+├── notes.json              # Primary note library
+├── notes.json.bak          # Previous saved copy, when available
+├── backups\               # Daily JSON snapshots
+├── updates\               # Update staging and recovery
+└── diagnostics.log         # Local diagnostic events
+```
+
+Settings are stored in `HKCU\Software\KapoySticky`. Keep the data folder when moving the EXE or upgrading. Before reinstalling, moving devices, or troubleshooting corruption, exit the app and make a separate copy of your data.
+
+- Autosave uses flushed temporary files and atomic replacement where supported.
+- Backup retention is configurable from 7 to 90 daily snapshots in Settings.
+- Recovery attempts valid interrupted writes, the previous backup, and then valid daily snapshots when the primary library cannot be loaded. Corrupted primary files are preserved during recovery.
+- Restore backups and note revisions as independent copies rather than overwriting current notes. JSON/TXT import and TXT/RTF/JSON note export are available; RTF export requires rich-text content.
+
+Local data is not encrypted by the app. Protect sensitive notes with appropriate Windows account and disk security; the note lock prevents accidental editing, not unauthorized access.
+
+## Automatic updates
+
+1. Open **Settings → Updates** and check for updates, or wait for the automatic notification.
+2. Review the release notes and choose **Install now**.
+3. The updater verifies the downloaded EXE using SHA-256, saves your notes, and replaces the existing executable.
+4. Kapoy Sticky automatically restarts and displays the update notification. Backup and rollback safeguards are retained.
+
+The actual V2.6.0 updater successfully detected and downloaded V2.7.0 from the public release, verified the digest, replaced the EXE, restarted the application, and preserved the test notes in [release workflow #216](https://github.com/ny0r/Kapoy-Sticky/actions/runs/49180338301).
+
+<details>
+<summary>Verify the V2.7.0 download manually</summary>
+
+Run PowerShell in the folder containing the downloaded executable:
+
+```powershell
+Get-FileHash .\KapoySticky.exe -Algorithm SHA256
+```
+
+Expected V2.7.0 SHA-256:
+
+```text
+4e2c2d372e127c8db7bc2b39e685983bc8916bd121b542b197ece888512f403c
+```
+
+For newer versions, use the SHA-256 value in the corresponding official release notes.
+
+</details>
+
+## Verification and known limitations
+
+V2.7.0 was built and tested on GitHub-hosted Windows x64 runners. The following are **measured candidate results**, not guarantees for every device.
+
+| Metric | V2.7.0 |
+| --- | ---: |
+| Official executable | 1,150,464 bytes (1.10 MiB) |
+| Startup (UI test) | 78 ms |
+| UI stress-test working set | 10.98 MiB |
+| Idle working set | 28.62 MiB |
+| Idle CPU (one logical core) | 0.052% |
+| Note persistence fixture | 5,000 notes |
+| Extended UI stability test | 120 minutes |
+| Responsiveness probes | 28,390 |
+| UI stress cycles | 1,439 |
+| Save failures / GDI object growth | 0 / 0 |
+
+**Test evidence:** [candidate #214](https://github.com/ny0r/Kapoy-Sticky/actions/runs/48737445058) · [main #215](https://github.com/ny0r/Kapoy-Sticky/actions/runs/49178628833) · [publication and live updater #216](https://github.com/ny0r/Kapoy-Sticky/actions/runs/49180338301).
+
+Remaining limitations: full per-monitor DPI scaling, exact native scrollbar color matching, and physical Windows 10/11 desktop compatibility testing are not yet complete. Idle RAM and CPU remain above the aspirational 20 MiB and 0.05% targets. The persistence test does not imply 5,000 simultaneous visible note windows. Fit-to-content height is estimated, and revision history excludes oversized snapshots.
+
 ## Development
-On Windows with .NET 10 SDK: dotnet run. Publish: dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true.
-## Testing
-Run KapoySticky.exe --self-test for persistence and backup checks. Manual Windows desktop testing is still required.
+
+The current release uses native C++17, Win32, Rich Edit and GDI+. The older managed implementation is retained as historical source, not the current official EXE.
+
+| Path | Purpose |
+| --- | --- |
+| [`native/`](native/) | Native desktop application, storage, themes and updater |
+| [`assets/`](assets/) | Original application artwork |
+| [`tools/`](tools/) | Icon generation and upgrade verification scripts |
+| [`.github/workflows/native.yml`](.github/workflows/native.yml) | Build, test and gated single-EXE publication |
+
+The native workflow uses MSVC with a statically linked CRT and a pinned nlohmann/json header. See the workflow for the exact compiler flags and dependencies. On Windows, a locally built native executable supports:
+
+```powershell
+.\KapoySticky.exe --self-test
+.\KapoySticky.exe --update-process-test
+.\KapoySticky.exe --ui-smoke
+```
+
+Use disposable test environments for UI and update integration tests. Official publication is gated by the manual main-branch workflow, desktop approval and automated checks.
+
+## Feedback & history
+
+Please report reproducible bugs with the installed version, Windows version, relevant steps and screenshots through [GitHub Issues](https://github.com/ny0r/Kapoy-Sticky/issues). Remove personal notes and other sensitive information before sharing logs or screenshots.
+
+See the [changelog](CHANGELOG.md), [official release history](https://github.com/ny0r/Kapoy-Sticky/releases), and [previous README revisions](https://github.com/ny0r/Kapoy-Sticky/commits/main/README.md) for earlier editions.
+
+---
+
+<div align="center">
+  <strong>Kapoy Sticky</strong> · Made for everyday desktop productivity.
+</div>
