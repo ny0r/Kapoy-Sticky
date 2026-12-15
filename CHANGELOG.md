@@ -1,5 +1,18 @@
 # Changelog
 
+## V2.8.0 — Advanced Workspace & Personalization Edition (candidate)
+
+- Add Work/Personal workspace assignment, workspace hotkeys, saved layouts, per-monitor arrangement and persistent sorting.
+- Add rich-text find/replace, opt-in list prefixes, live statistics, local template expansion shortcuts and on-demand Windows dictionary spelling review.
+- Add searchable template management, favorites, recent usage, editable placeholder defaults, automatic local date/time and non-destructive JSON template collections.
+- Add per-note toolbar ordering, icon visibility, header/footer dimensions, optional themed Rich Edit scrollbar overlay, short hover fades and customizable note corners and companion appearance.
+- Add custom workspace and accent colors, preview before applying, portable appearance presets and optional gradient headers.
+- Add daily backup inspection, authenticated password-protected backup export/import, searchable revision history and side-by-side plain-text comparison with restore-as-copy.
+- Bound dashboard search caching, reduce periodic diagnostic wakeups, and retain existing revision budgets, desktop stacking, recovery and update safeguards.
+- Synchronize candidate metadata to 2.8.0. Extend persistence fixtures to 10,000 notes and configure 180-minute responsiveness testing, actual shipped V2.7.0 helper verification, and post-publication public updater verification.
+
+**Verification status:** Earlier development builds passed the standard Windows regression suite. Versioned candidate and extended stability verification are pending. Full per-monitor DPI rendering, full Rich Edit background gradients, physical multi-monitor acceptance and idle-resource targets are not yet verified or complete. The official stable release remains V2.7.0 until separately approved and published.
+
 ## V2.7.0 — Smart Productivity & Visual Refinement Edition (candidate)
 
 - Replace duplicate footer favorite with persistent Lock Note; preserve header favorite and checklist protection.
