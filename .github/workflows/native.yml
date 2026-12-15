@@ -49,7 +49,7 @@ jobs:
         run: |
           $size = (Get-Item native-output/KapoySticky.exe).Length
           Write-Host "Native EXE bytes: $size"
-          if ("${{ github.ref }}" -eq "refs/heads/upgrade/v2.7.0-productivity" -and (Get-Item native-output/KapoySticky.exe).VersionInfo.ProductVersion -ne "2.7.0") { throw "Workspace version mismatch" }
+          if ("${{ github.ref }}" -eq "refs/heads/upgrade/v2.8.0-workspace" -and (Get-Item native-output/KapoySticky.exe).VersionInfo.ProductVersion -ne "2.8.0") { throw "Workspace version mismatch" }
           if ($size -gt 1572864) { throw "Size budget exceeded" }
           $deps = Get-Content native-output/dependencies.txt -Raw
           Write-Host $deps
@@ -73,7 +73,7 @@ jobs:
         run: |
           $report = Join-Path $env:TEMP kapoy-native-smoke.json
           Remove-Item $report -ErrorAction SilentlyContinue
-          $extended = '${{ github.ref }}' -eq 'refs/heads/upgrade/v2.7.0-productivity' -or '${{ inputs.extended_qa }}' -eq 'true' -or '${{ inputs.publish_release }}' -eq 'true'
+          $extended = '${{ inputs.extended_qa }}' -eq 'true' -or '${{ inputs.publish_release }}' -eq 'true' -or '${{ contains(github.event.head_commit.message, '[extended-qa]') }}' -eq 'true'
           $smokeArgs = if ($extended) { '--ui-smoke --extended' } else { '--ui-smoke' }
           $p = Start-Process native-output/KapoySticky.exe -ArgumentList $smokeArgs -PassThru
           Add-Type @'
@@ -107,7 +107,7 @@ jobs:
           Get-Content $report
           Copy-Item $report native-output/smoke.json
       - name: Measure idle CPU (workspace branch)
-        if: github.ref == 'refs/heads/upgrade/v2.7.0-productivity' || github.ref == 'refs/heads/upgrade/v2.8.0-workspace'
+        if: github.ref == 'refs/heads/upgrade/v2.8.0-workspace' || (github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_release)
         shell: pwsh
         run: |
           $p = Start-Process native-output/KapoySticky.exe -ArgumentList '--idle-qa' -PassThru
@@ -130,12 +130,12 @@ jobs:
             if ($p.ExitCode -ne 0) { throw "Idle fixture failed" }
           } finally { if (!$p.HasExited) { $p.Kill() } }
       - name: Verify candidate with actual previously shipped updater
-        if: github.ref == 'refs/heads/upgrade/v2.7.0-productivity' || github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/upgrade/v2.8.0-workspace' || github.ref == 'refs/heads/main'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ((Get-Item native-output/KapoySticky.exe).VersionInfo.ProductVersion -eq '2.7.0') {
+          if ((Get-Item native-output/KapoySticky.exe).VersionInfo.ProductVersion -eq '2.8.0') {
             ./tools/Test-CandidateUpgrade.ps1 -Candidate native-output/KapoySticky.exe
           }
       - uses: actions/upload-artifact@v5
