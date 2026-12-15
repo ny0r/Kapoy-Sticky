@@ -68,11 +68,21 @@ jobs:
           if (!$p.WaitForExit(30000)) { $p.Kill(); throw "Updater integration test timed out" }
           if ($p.ExitCode -ne 0) { throw "Updater integration test failed" }
           Write-Host "Executable replacement, process restart and rollback passed"
+      - name: Verify candidate with actual previously shipped updater
+        if: github.ref == 'refs/heads/upgrade/v2.8.0-workspace' || github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ((Get-Item native-output/KapoySticky.exe).VersionInfo.ProductVersion -eq '2.8.0') {
+            ./tools/Test-CandidateUpgrade.ps1 -Candidate native-output/KapoySticky.exe
+          }
       - name: Native window, editing, persistence and responsiveness smoke test
         shell: pwsh
         run: |
           $report = Join-Path $env:TEMP kapoy-native-smoke.json
           Remove-Item $report -ErrorAction SilentlyContinue
+          # Explicit candidate commit marker starts extended QA without publishing a release.
           $extended = '${{ inputs.extended_qa }}' -eq 'true' -or '${{ inputs.publish_release }}' -eq 'true' -or '${{ contains(github.event.head_commit.message, '[extended-qa]') }}' -eq 'true'
           $smokeArgs = if ($extended) { '--ui-smoke --extended' } else { '--ui-smoke' }
           $p = Start-Process native-output/KapoySticky.exe -ArgumentList $smokeArgs -PassThru
@@ -129,15 +139,6 @@ jobs:
             if (!$p.WaitForExit(30000)) { throw "Idle fixture did not shut down normally" }
             if ($p.ExitCode -ne 0) { throw "Idle fixture failed" }
           } finally { if (!$p.HasExited) { $p.Kill() } }
-      - name: Verify candidate with actual previously shipped updater
-        if: github.ref == 'refs/heads/upgrade/v2.8.0-workspace' || github.ref == 'refs/heads/main'
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if ((Get-Item native-output/KapoySticky.exe).VersionInfo.ProductVersion -eq '2.8.0') {
-            ./tools/Test-CandidateUpgrade.ps1 -Candidate native-output/KapoySticky.exe
-          }
       - uses: actions/upload-artifact@v5
         with:
           name: KapoySticky-native-x64
