@@ -36,7 +36,7 @@ The candidate adds Work and Personal workspaces (`Ctrl+Alt+0/1/2`), saved deskto
 
 Protected backups are portable `.kpsb` files using AES-256-GCM with password-derived keys. Ordinary local autosaves are not encrypted. Keep your backup password safe; the application cannot recover it.
 
-Candidate qualification includes 10,000-note persistence, a 180-minute responsiveness test and installation by the actual V2.7.0 update helper. Full per-monitor DPI rendering, full note-body gradients, physical display acceptance and idle-resource targets remain outstanding. See the [candidate changelog](CHANGELOG.md) for the implementation scope.
+The versioned candidate at commit `90b49bfd6c9815508e5747ee1b26e9ec21117556` passed [extended build #249](https://github.com/ny0r/Kapoy-Sticky/actions/runs/49447859100): 10,000-note persistence, 180 minutes of stability testing, 42,570 successful probes, 2,158 stress cycles and installation by the actual V2.7.0 helper with fixture preservation and dashboard reopening. Startup was 47 ms, EXE size 1.29 MiB, idle CPU 0.026%, and idle RAM 28.67 MiB. Subsequent deferred Rich Edit loading changes require fresh testing. Full per-monitor DPI rendering, full note-body gradients, physical display acceptance and idle-resource targets remain outstanding. See the [candidate changelog](CHANGELOG.md) for the implementation scope.
 
 ## Features at a glance
 
