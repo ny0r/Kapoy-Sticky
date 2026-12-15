@@ -115,7 +115,9 @@ jobs:
           if ($data.startupMs -gt 100) { Write-Warning "Startup exceeds 100 ms target" }
           if ($data.gdiFinal -gt $data.gdiBaseline) { throw "GDI resource growth" }
           Get-Content $report
-          Copy-Item $report native-output/smoke.json
+          $data | Add-Member -NotePropertyName responsivenessProbes -NotePropertyValue $probes -Force
+          $data | Add-Member -NotePropertyName extendedQa -NotePropertyValue $extended -Force
+          $data | ConvertTo-Json -Depth 10 | Set-Content native-output/smoke.json -Encoding utf8
       - name: Measure idle CPU (workspace branch)
         if: github.ref == 'refs/heads/upgrade/v2.8.0-workspace' || (github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_release)
         shell: pwsh
@@ -153,6 +155,43 @@ jobs:
             if (!$p.WaitForExit(45000)) { throw "Idle fixture did not shut down normally" }
             if ($p.ExitCode -ne 0) { throw "Idle fixture failed" }
           } finally { if (!$p.HasExited) { $p.Kill() } }
+      - name: Write candidate QA summary
+        shell: pwsh
+        run: |
+          $exe = Get-Item native-output/KapoySticky.exe
+          $smoke = Get-Content native-output/smoke.json -Raw | ConvertFrom-Json
+          $digest = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          $rows = @(
+            '## Native Windows QA'
+            ''
+            "Commit: $env:GITHUB_SHA"
+            "EXE SHA-256: $digest"
+            ''
+            '| Metric | Result |'
+            '| --- | --- |'
+            "| EXE bytes | $($exe.Length) |"
+            "| Startup ms | $($smoke.startupMs) |"
+            "| Extended QA | $($smoke.extendedQa) |"
+            "| Responsiveness probes | $($smoke.responsivenessProbes) |"
+            "| Stress cycles | $($smoke.stressCycles) |"
+            "| Stress working set bytes | $($smoke.workingSetBytes) |"
+            "| GDI handles (baseline / final) | $($smoke.gdiBaseline) / $($smoke.gdiFinal) |"
+          )
+          if (Test-Path native-output/idle.json) {
+            $idle = Get-Content native-output/idle.json -Raw | ConvertFrom-Json
+            $rows += "| Startup-window idle CPU (%) | $($idle.cpuPercentOneCore) |"
+            $rows += "| Startup-window idle working set bytes | $($idle.workingSetBytes) |"
+            $rows += "| Steady-state idle CPU (%) | $($idle.steadyState.cpuPercentOneCore) |"
+            $rows += "| Steady-state idle working set bytes | $($idle.steadyState.workingSetBytes) |"
+          }
+          if (Test-Path native-output/candidate-upgrade.json) {
+            $upgrade = Get-Content native-output/candidate-upgrade.json -Raw | ConvertFrom-Json
+            $rows += "| Previous shipped updater verified | $($upgrade.previousVersion) to $($upgrade.candidateVersion) |"
+            $rows += "| Dashboard / notification / notes preserved | $($upgrade.dashboardVisible) / $($upgrade.notificationVisible) / $($upgrade.notesPreserved) |"
+          }
+          $rows += ''
+          $rows += 'Runner measurements only. Physical desktop compatibility and approval are separate from automated QA.'
+          $rows | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
       - uses: actions/upload-artifact@v5
         with:
           name: KapoySticky-native-x64
