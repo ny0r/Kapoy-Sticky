@@ -11,7 +11,7 @@
 - Bound dashboard search caching, reduce periodic diagnostic wakeups, and retain existing revision budgets, desktop stacking, recovery and update safeguards.
 - Synchronize candidate metadata to 2.8.0. Extend persistence fixtures to 10,000 notes and configure 180-minute responsiveness testing, actual shipped V2.7.0 helper verification, and post-publication public updater verification.
 
-**Verification status:** Earlier development builds passed the standard Windows regression suite. Versioned candidate and extended stability verification are pending. Full per-monitor DPI rendering, full Rich Edit background gradients, physical multi-monitor acceptance and idle-resource targets are not yet verified or complete. The official stable release remains V2.7.0 until separately approved and published.
+**Verification status:** Versioned build #248 and extended [build #249](https://github.com/ny0r/Kapoy-Sticky/actions/runs/49447859100) passed. The latter completed 180 minutes, 42,570 responsiveness probes, 2,158 stress cycles, the 10,000-note persistence fixture, and actual V2.7.0 updater replacement, reopening and fixture preservation. The tested executable was 1,350,144 bytes, startup 47 ms, stress working set 13,402,112 bytes, idle working set 30,060,544 bytes and idle CPU 0.02604% of one logical core. GDI handles remained 57. The subsequent deferred Rich Edit loading change requires fresh verification. Full per-monitor DPI rendering, full Rich Edit background gradients, physical multi-monitor acceptance and idle-resource targets are not yet verified or complete. The official stable release remains V2.7.0 until separately approved and published.
 
 ## V2.7.0 — Smart Productivity & Visual Refinement Edition (candidate)
 
