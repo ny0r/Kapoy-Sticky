@@ -132,11 +132,25 @@ jobs:
             if ($p.HasExited) { throw "Idle fixture exited during sample" }
             $elapsed = $watch.Elapsed.TotalSeconds
             $percent = 100 * ($p.TotalProcessorTime.TotalSeconds - $cpuStart) / $elapsed
-            $result = @{ elapsedSeconds = $elapsed; cpuPercentOneCore = $percent; workingSetBytes = $p.WorkingSet64 }
-            $result | ConvertTo-Json | Tee-Object -FilePath native-output/idle.json
-            if ($percent -gt 0.03) { Write-Warning "Idle CPU exceeds 0.03% of one logical core" }
-            if ($result.workingSetBytes -gt 20971520) { Write-Warning "Idle working set exceeds 20 MiB target" }
-            if (!$p.WaitForExit(30000)) { throw "Idle fixture did not shut down normally" }
+            # Keep the original startup-window measurement for comparison; sample steady state separately.
+            $result = @{ elapsedSeconds = $elapsed; cpuPercentOneCore = $percent; workingSetBytes = $p.WorkingSet64; privateBytes = $p.PrivateMemorySize64 }
+            Start-Sleep -Seconds 45
+            $p.Refresh()
+            if ($p.HasExited) { throw "Idle fixture exited before steady-state sample" }
+            $steadyCpuStart = $p.TotalProcessorTime.TotalSeconds
+            $steadyWatch = [System.Diagnostics.Stopwatch]::StartNew()
+            Start-Sleep -Seconds 60
+            $p.Refresh()
+            if ($p.HasExited) { throw "Idle fixture exited during steady-state sample" }
+            $steadyElapsed = $steadyWatch.Elapsed.TotalSeconds
+            $steadyPercent = 100 * ($p.TotalProcessorTime.TotalSeconds - $steadyCpuStart) / $steadyElapsed
+            $result.steadyState = @{ elapsedSeconds = $steadyElapsed; cpuPercentOneCore = $steadyPercent; workingSetBytes = $p.WorkingSet64; privateBytes = $p.PrivateMemorySize64 }
+            $result | ConvertTo-Json -Depth 4 | Tee-Object -FilePath native-output/idle.json
+            if ($percent -gt 0.03) { Write-Warning "Startup-window idle CPU exceeds 0.03% of one logical core" }
+            if ($result.workingSetBytes -gt 20971520) { Write-Warning "Startup-window idle working set exceeds 20 MiB target" }
+            if ($steadyPercent -gt 0.03) { Write-Warning "Steady-state idle CPU exceeds 0.03% of one logical core" }
+            if ($result.steadyState.workingSetBytes -gt 20971520) { Write-Warning "Steady-state idle working set exceeds 20 MiB target" }
+            if (!$p.WaitForExit(45000)) { throw "Idle fixture did not shut down normally" }
             if ($p.ExitCode -ne 0) { throw "Idle fixture failed" }
           } finally { if (!$p.HasExited) { $p.Kill() } }
       - uses: actions/upload-artifact@v5
