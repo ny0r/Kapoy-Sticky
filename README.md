@@ -28,6 +28,16 @@ Already using Kapoy Sticky? Use **Settings → Updates → Check for updates** i
 
 No ZIP extraction, installer, separate .NET runtime, or Visual C++ Redistributable is required for the native x64 release. Intended for modern Windows x64 desktops; see [verification and known limitations](#verification-and-known-limitations) for the tested scope.
 
+## V2.8.0 development candidate
+
+The Advanced Workspace & Personalization Edition is being tested on the [development branch](https://github.com/ny0r/Kapoy-Sticky/tree/upgrade/v2.8.0-workspace). The download above still points to the **official V2.7.0 release**.
+
+The candidate adds Work and Personal workspaces (`Ctrl+Alt+0/1/2`), saved desktop layouts, customizable note toolbars, rich-text find/replace, template shortcuts and a dedicated template manager (`Ctrl+Shift+T`). Custom appearance presets, revision comparisons and password-protected backup exports are also included.
+
+Protected backups are portable `.kpsb` files using AES-256-GCM with password-derived keys. Ordinary local autosaves are not encrypted. Keep your backup password safe; the application cannot recover it.
+
+Candidate qualification includes 10,000-note persistence, a 180-minute responsiveness test and installation by the actual V2.7.0 update helper. Full per-monitor DPI rendering, full note-body gradients, physical display acceptance and idle-resource targets remain outstanding. See the [candidate changelog](CHANGELOG.md) for the implementation scope.
+
 ## Features at a glance
 
 | Workspace | Productivity | Personalization | Protection |
