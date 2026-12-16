@@ -155,6 +155,38 @@ jobs:
             if (!$p.WaitForExit(45000)) { throw "Idle fixture did not shut down normally" }
             if ($p.ExitCode -ne 0) { throw "Idle fixture failed" }
           } finally { if (!$p.HasExited) { $p.Kill() } }
+      - name: Measure repeat launch on the same Windows runner
+        if: github.ref == 'refs/heads/upgrade/v2.8.0-rendering'
+        shell: pwsh
+        run: |
+          $key = 'HKCU:\Software\KapoySticky\ShellSession'
+          $stamp = Get-ItemPropertyValue -LiteralPath $key -Name CommittedTasks -ErrorAction SilentlyContinue
+          $exe = (Get-Item native-output/KapoySticky.exe).FullName
+          $ready = [bool]($stamp -and $stamp.StartsWith("tasks-v1|$exe|", [StringComparison]::OrdinalIgnoreCase))
+          $p = Start-Process $exe -ArgumentList '--idle-qa' -PassThru
+          try {
+            Start-Sleep -Seconds 15
+            $p.Refresh()
+            if ($p.HasExited) { throw "Repeat launch exited early" }
+            $cpu = $p.TotalProcessorTime.TotalSeconds
+            $watch = [System.Diagnostics.Stopwatch]::StartNew()
+            Start-Sleep -Seconds 60
+            $p.Refresh()
+            if ($p.HasExited) { throw "Repeat launch exited during sample" }
+            $elapsed = $watch.Elapsed.TotalSeconds
+            $repeat = @{
+              taskbarCachePresent = $ready
+              elapsedSeconds = $elapsed
+              cpuPercentOneCore = 100 * ($p.TotalProcessorTime.TotalSeconds - $cpu) / $elapsed
+              workingSetBytes = $p.WorkingSet64
+              privateBytes = $p.PrivateMemorySize64
+            }
+            if (!$ready) { Write-Warning "Shell task cache unavailable. Treat repeat measurement as uncached." }
+            $idle = Get-Content native-output/idle.json -Raw | ConvertFrom-Json
+            $idle | Add-Member -NotePropertyName repeatLaunch -NotePropertyValue $repeat
+            $idle | ConvertTo-Json -Depth 4 | Tee-Object -FilePath native-output/idle.json
+            if (!$p.WaitForExit(155000) -or $p.ExitCode -ne 0) { throw "Repeat launch failed to exit cleanly" }
+          } finally { if (!$p.HasExited) { $p.Kill() } }
       - name: Write candidate QA summary
         shell: pwsh
         run: |
@@ -181,6 +213,11 @@ jobs:
             $idle = Get-Content native-output/idle.json -Raw | ConvertFrom-Json
             $rows += "| Startup-window idle CPU (%) | $($idle.cpuPercentOneCore) |"
             $rows += "| Startup-window idle working set bytes | $($idle.workingSetBytes) |"
+            if ($idle.repeatLaunch) {
+              $rows += "| Repeat launch taskbar cache present | $($idle.repeatLaunch.taskbarCachePresent) |"
+              $rows += "| Repeat launch idle CPU (%) | $($idle.repeatLaunch.cpuPercentOneCore) |"
+              $rows += "| Repeat launch working set bytes | $($idle.repeatLaunch.workingSetBytes) |"
+            }
             $rows += "| Steady-state idle CPU (%) | $($idle.steadyState.cpuPercentOneCore) |"
             $rows += "| Steady-state idle working set bytes | $($idle.steadyState.workingSetBytes) |"
           }
