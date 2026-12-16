@@ -44,10 +44,11 @@ The `upgrade/v2.8.0-rendering` branch keeps these experiments separate from the 
 
 - **Gradient body while reading** is an optional setting for rich-text notes. Enable it in the note’s personalization menu, clear the selection and click outside the editor. The preview shades pixels that match the paper color. The native solid background returns when you edit or select text, when Windows High Contrast is active, or when the editor exceeds 4,194,304 pixels. A highlight identical to the paper color can blend into the preview. The saved formatting stays intact.
 - **Gradient body (checklists)** paints the checklist and surrounding body while retaining native task selection, editing and scrolling.
+- **Toolbar hover labels** use the destination monitor’s scale on Windows systems that support per-monitor V2 awareness. Text, padding and corners scale together. A scale change dismisses an open label. Hover again to display it at the new size. Note windows and the dashboard still use system DPI.
 - Display changes defer repositioning hidden, minimized or moving notes until shown, restored or released. Full per-monitor DPI scaling remains outstanding.
 - Repeat launches reuse successfully registered taskbar actions for the same executable until the Windows user registry hive unloads. A failed registration is retried on the next launch.
 
-For desktop acceptance, try a formatted note with links, highlighting and multiple screens of text. Scroll while the editor is inactive, select text, type, undo, switch themes and reopen the note. Check for blank areas, stale pixels and changes to formatting or scroll position. Repeat on monitors with different scaling settings.
+For desktop acceptance, try a formatted note with links, highlighting and multiple screens of text. Scroll while the editor is inactive, select text, type, undo, switch themes and reopen the note. Check for blank areas, stale pixels and changes to formatting or scroll position. Repeat on monitors with different scaling settings. Move a note between displays at 100% and 150% or higher, including a display to the left of the primary monitor. Hover over all 11 toolbar buttons near each screen edge. Confirm labels are legible, remain inside the work area and leave the note in place.
 
 ## Features at a glance
 
