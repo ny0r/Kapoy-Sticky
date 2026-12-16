@@ -1,10 +1,14 @@
 name: Native Windows build
 on:
   push:
-    branches: [main, v2.4.0-workspace, v2.4.1-desktop-focus, v2.4.2-foreground, v2.4.3-desktop-lock, v2.4.4-rendering, 'upgrade/v2.5.0-cleanup', 'upgrade/v2.5.1-update-experience', 'upgrade/v2.6.0-desktop-stability', 'upgrade/v2.7.0-productivity']
+    branches: [main, v2.4.0-workspace, v2.4.1-desktop-focus, v2.4.2-foreground, v2.4.3-desktop-lock, v2.4.4-rendering, 'upgrade/v2.5.0-cleanup', 'upgrade/v2.5.1-update-experience', 'upgrade/v2.6.0-desktop-stability', 'upgrade/v2.7.0-productivity', 'upgrade/v2.8.0-workspace']
     paths: ['native/**', 'assets/**', 'tools/New-Icon.ps1', 'tools/Test-CandidateUpgrade.ps1', '.github/workflows/native.yml']
   workflow_dispatch:
     inputs:
+      extended_qa:
+        description: 'Run full three-hour stability test on the V2.8.0 candidate'
+        type: boolean
+        default: false
       publish_release:
         description: 'Publish a verified official single-EXE release (after desktop approval)'
         type: boolean
@@ -14,7 +18,7 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
-    timeout-minutes: 155
+    timeout-minutes: 220
     steps:
       - uses: actions/checkout@v5
       - name: Generate original icon
@@ -45,7 +49,7 @@ jobs:
         run: |
           $size = (Get-Item native-output/KapoySticky.exe).Length
           Write-Host "Native EXE bytes: $size"
-          if ("${{ github.ref }}" -eq "refs/heads/upgrade/v2.7.0-productivity" -and (Get-Item native-output/KapoySticky.exe).VersionInfo.ProductVersion -ne "2.7.0") { throw "Workspace version mismatch" }
+          if ("${{ github.ref }}" -eq "refs/heads/upgrade/v2.8.0-workspace" -and (Get-Item native-output/KapoySticky.exe).VersionInfo.ProductVersion -ne "2.8.0") { throw "Workspace version mismatch" }
           if ($size -gt 1572864) { throw "Size budget exceeded" }
           $deps = Get-Content native-output/dependencies.txt -Raw
           Write-Host $deps
@@ -64,12 +68,22 @@ jobs:
           if (!$p.WaitForExit(30000)) { $p.Kill(); throw "Updater integration test timed out" }
           if ($p.ExitCode -ne 0) { throw "Updater integration test failed" }
           Write-Host "Executable replacement, process restart and rollback passed"
+      - name: Verify candidate with actual previously shipped updater
+        if: github.ref == 'refs/heads/upgrade/v2.8.0-workspace' || github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ((Get-Item native-output/KapoySticky.exe).VersionInfo.ProductVersion -eq '2.8.0') {
+            ./tools/Test-CandidateUpgrade.ps1 -Candidate native-output/KapoySticky.exe
+          }
       - name: Native window, editing, persistence and responsiveness smoke test
         shell: pwsh
         run: |
           $report = Join-Path $env:TEMP kapoy-native-smoke.json
           Remove-Item $report -ErrorAction SilentlyContinue
-          $extended = '${{ github.ref }}' -eq 'refs/heads/upgrade/v2.7.0-productivity'
+          # Explicit candidate commit marker starts extended QA without publishing a release.
+          $extended = '${{ inputs.extended_qa }}' -eq 'true' -or '${{ inputs.publish_release }}' -eq 'true' -or '${{ contains(github.event.head_commit.message, '[extended-qa]') }}' -eq 'true'
           $smokeArgs = if ($extended) { '--ui-smoke --extended' } else { '--ui-smoke' }
           $p = Start-Process native-output/KapoySticky.exe -ArgumentList $smokeArgs -PassThru
           Add-Type @'
@@ -81,7 +95,7 @@ jobs:
           }
           '@
           $probes = 0
-          $deadline = [DateTime]::UtcNow.AddSeconds($(if ($extended) { 7320 } else { 960 }))
+          $deadline = [DateTime]::UtcNow.AddSeconds($(if ($extended) { 10920 } else { 960 }))
           while (!$p.HasExited -and [DateTime]::UtcNow -lt $deadline) {
             $p.Refresh()
             if ($p.MainWindowHandle -ne [IntPtr]::Zero) {
@@ -92,7 +106,7 @@ jobs:
             Start-Sleep -Milliseconds 250
           }
           if (!$p.HasExited) { $p.Kill(); throw "UI smoke timed out" }
-          if ($probes -lt $(if ($extended) { 20000 } else { 2500 })) { throw "Insufficient responsiveness probes: $probes" }
+          if ($probes -lt $(if ($extended) { 30000 } else { 2500 })) { throw "Insufficient responsiveness probes: $probes" }
           Write-Host "Responsiveness probes passed: $probes"
           if (Test-Path $report) { Get-Content $report }; if ($p.ExitCode -ne 0 -or !(Test-Path $report)) { throw "UI smoke failed (exit $($p.ExitCode))" }
           $data = Get-Content $report -Raw | ConvertFrom-Json
@@ -101,9 +115,11 @@ jobs:
           if ($data.startupMs -gt 100) { Write-Warning "Startup exceeds 100 ms target" }
           if ($data.gdiFinal -gt $data.gdiBaseline) { throw "GDI resource growth" }
           Get-Content $report
-          Copy-Item $report native-output/smoke.json
+          $data | Add-Member -NotePropertyName responsivenessProbes -NotePropertyValue $probes -Force
+          $data | Add-Member -NotePropertyName extendedQa -NotePropertyValue $extended -Force
+          $data | ConvertTo-Json -Depth 10 | Set-Content native-output/smoke.json -Encoding utf8
       - name: Measure idle CPU (workspace branch)
-        if: github.ref == 'refs/heads/upgrade/v2.7.0-productivity'
+        if: github.ref == 'refs/heads/upgrade/v2.8.0-workspace' || (github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_release)
         shell: pwsh
         run: |
           $p = Start-Process native-output/KapoySticky.exe -ArgumentList '--idle-qa' -PassThru
@@ -118,22 +134,64 @@ jobs:
             if ($p.HasExited) { throw "Idle fixture exited during sample" }
             $elapsed = $watch.Elapsed.TotalSeconds
             $percent = 100 * ($p.TotalProcessorTime.TotalSeconds - $cpuStart) / $elapsed
-            $result = @{ elapsedSeconds = $elapsed; cpuPercentOneCore = $percent; workingSetBytes = $p.WorkingSet64 }
-            $result | ConvertTo-Json | Tee-Object -FilePath native-output/idle.json
-            if ($percent -gt 0.05) { Write-Warning "Idle CPU exceeds 0.05% of one logical core" }
-            if ($result.workingSetBytes -gt 20971520) { Write-Warning "Idle working set exceeds 20 MiB target" }
-            if (!$p.WaitForExit(30000)) { throw "Idle fixture did not shut down normally" }
+            # Keep the original startup-window measurement for comparison; sample steady state separately.
+            $result = @{ elapsedSeconds = $elapsed; cpuPercentOneCore = $percent; workingSetBytes = $p.WorkingSet64; privateBytes = $p.PrivateMemorySize64 }
+            Start-Sleep -Seconds 45
+            $p.Refresh()
+            if ($p.HasExited) { throw "Idle fixture exited before steady-state sample" }
+            $steadyCpuStart = $p.TotalProcessorTime.TotalSeconds
+            $steadyWatch = [System.Diagnostics.Stopwatch]::StartNew()
+            Start-Sleep -Seconds 60
+            $p.Refresh()
+            if ($p.HasExited) { throw "Idle fixture exited during steady-state sample" }
+            $steadyElapsed = $steadyWatch.Elapsed.TotalSeconds
+            $steadyPercent = 100 * ($p.TotalProcessorTime.TotalSeconds - $steadyCpuStart) / $steadyElapsed
+            $result.steadyState = @{ elapsedSeconds = $steadyElapsed; cpuPercentOneCore = $steadyPercent; workingSetBytes = $p.WorkingSet64; privateBytes = $p.PrivateMemorySize64 }
+            $result | ConvertTo-Json -Depth 4 | Tee-Object -FilePath native-output/idle.json
+            if ($percent -gt 0.03) { Write-Warning "Startup-window idle CPU exceeds 0.03% of one logical core" }
+            if ($result.workingSetBytes -gt 20971520) { Write-Warning "Startup-window idle working set exceeds 20 MiB target" }
+            if ($steadyPercent -gt 0.03) { Write-Warning "Steady-state idle CPU exceeds 0.03% of one logical core" }
+            if ($result.steadyState.workingSetBytes -gt 20971520) { Write-Warning "Steady-state idle working set exceeds 20 MiB target" }
+            if (!$p.WaitForExit(45000)) { throw "Idle fixture did not shut down normally" }
             if ($p.ExitCode -ne 0) { throw "Idle fixture failed" }
           } finally { if (!$p.HasExited) { $p.Kill() } }
-      - name: Verify candidate with actual previously shipped updater
-        if: github.ref == 'refs/heads/upgrade/v2.7.0-productivity' || github.ref == 'refs/heads/main'
+      - name: Write candidate QA summary
         shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          if ((Get-Item native-output/KapoySticky.exe).VersionInfo.ProductVersion -eq '2.7.0') {
-            ./tools/Test-CandidateUpgrade.ps1 -Candidate native-output/KapoySticky.exe
+          $exe = Get-Item native-output/KapoySticky.exe
+          $smoke = Get-Content native-output/smoke.json -Raw | ConvertFrom-Json
+          $digest = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          $rows = @(
+            '## Native Windows QA'
+            ''
+            "Commit: $env:GITHUB_SHA"
+            "EXE SHA-256: $digest"
+            ''
+            '| Metric | Result |'
+            '| --- | --- |'
+            "| EXE bytes | $($exe.Length) |"
+            "| Startup ms | $($smoke.startupMs) |"
+            "| Extended QA | $($smoke.extendedQa) |"
+            "| Responsiveness probes | $($smoke.responsivenessProbes) |"
+            "| Stress cycles | $($smoke.stressCycles) |"
+            "| Stress working set bytes | $($smoke.workingSetBytes) |"
+            "| GDI handles (baseline / final) | $($smoke.gdiBaseline) / $($smoke.gdiFinal) |"
+          )
+          if (Test-Path native-output/idle.json) {
+            $idle = Get-Content native-output/idle.json -Raw | ConvertFrom-Json
+            $rows += "| Startup-window idle CPU (%) | $($idle.cpuPercentOneCore) |"
+            $rows += "| Startup-window idle working set bytes | $($idle.workingSetBytes) |"
+            $rows += "| Steady-state idle CPU (%) | $($idle.steadyState.cpuPercentOneCore) |"
+            $rows += "| Steady-state idle working set bytes | $($idle.steadyState.workingSetBytes) |"
           }
+          if (Test-Path native-output/candidate-upgrade.json) {
+            $upgrade = Get-Content native-output/candidate-upgrade.json -Raw | ConvertFrom-Json
+            $rows += "| Previous shipped updater verified | $($upgrade.previousVersion) to $($upgrade.candidateVersion) |"
+            $rows += "| Dashboard / notification / notes preserved | $($upgrade.dashboardVisible) / $($upgrade.notificationVisible) / $($upgrade.notesPreserved) |"
+          }
+          $rows += ''
+          $rows += 'Runner measurements only. Physical desktop compatibility and approval are separate from automated QA.'
+          $rows | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
       - uses: actions/upload-artifact@v5
         with:
           name: KapoySticky-native-x64

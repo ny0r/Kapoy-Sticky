@@ -28,6 +28,16 @@ Already using Kapoy Sticky? Use **Settings → Updates → Check for updates** i
 
 No ZIP extraction, installer, separate .NET runtime, or Visual C++ Redistributable is required for the native x64 release. Intended for modern Windows x64 desktops; see [verification and known limitations](#verification-and-known-limitations) for the tested scope.
 
+## V2.8.0 development candidate
+
+The Advanced Workspace & Personalization Edition is being tested on the [development branch](https://github.com/ny0r/Kapoy-Sticky/tree/upgrade/v2.8.0-workspace). The download above still points to the **official V2.7.0 release**.
+
+The candidate adds Work and Personal workspaces (`Ctrl+Alt+0/1/2`), saved desktop layouts, customizable note toolbars, rich-text find/replace, template shortcuts and a dedicated template manager (`Ctrl+Shift+T`). Custom appearance presets, revision comparisons and password-protected backup exports are also included.
+
+Protected backups are portable `.kpsb` files using AES-256-GCM with password-derived keys. Ordinary local autosaves are not encrypted. Keep your backup password safe; the application cannot recover it.
+
+The versioned candidate at commit `90b49bfd6c9815508e5747ee1b26e9ec21117556` passed [extended build #249](https://github.com/ny0r/Kapoy-Sticky/actions/runs/49447859100): 10,000-note persistence, 180 minutes of stability testing, 42,570 successful probes, 2,158 stress cycles and installation by the actual V2.7.0 helper with fixture preservation and dashboard reopening. Startup was 47 ms, EXE size 1.29 MiB, idle CPU 0.026%, and idle RAM 28.67 MiB. The subsequent deferred Rich Edit candidate passed [build #250](https://github.com/ny0r/Kapoy-Sticky/actions/runs/49480627459): 15 minutes of UI stability, 3,554 responsiveness probes, both editor-loading checks and the shipped updater test. Its startup was 47 ms, idle RAM 28.35 MiB and idle CPU 0.078%. [Build #251](https://github.com/ny0r/Kapoy-Sticky/actions/runs/49664236451) then passed all 57 named UI checks, 3,551 responsiveness probes, 179 stress cycles, 10,000-note persistence, locked/late-marker regressions and installation by the shipped updater. Its 1,355,264-byte EXE started in 63 ms, used 15.90 MiB during UI stress, and held 43 GDI handles. The startup-window idle sample measured 25.86 MiB and 0.07812% of one logical core; the separate steady-state sample measured 16.32 MiB and 0.000% CPU at measurement resolution. Steady-state targets (20 MiB and 0.03%) were met in this runner sample; startup-window targets were not. The final native candidate at `2a89cf0231df2120fcd71d74eeaf8f099c071f8d` passed [extended build #252](https://github.com/ny0r/Kapoy-Sticky/actions/runs/49668960849): 180 minutes, 42,651 responsiveness probes, 2,158 stress cycles, all 57 named checks, 10,000-note persistence, and actual shipped updater replacement, reopening and note preservation. The 1,355,264-byte executable started in 46 ms, with 13.75 MiB stress working set, 43 GDI handles before and after, and zero save failures. Startup-window idle was 25.89 MiB / 0.07812% CPU; steady-state idle was 16.27 MiB / 0.000% CPU at the sample's measurement resolution. This is a second consecutive steady-state pass. The idle fixture suppresses automatic online update checking, but retains normal housekeeping; these values are not a guarantee on a physical desktop. Full per-monitor DPI rendering, full note-body gradients and physical display acceptance remain outstanding. See the [candidate changelog](CHANGELOG.md) for the implementation scope.
+
 ## Features at a glance
 
 | Workspace | Productivity | Personalization | Protection |
@@ -196,6 +206,19 @@ The native workflow uses MSVC with a statically linked CRT and a pinned nlohmann
 ```
 
 Use disposable test environments for UI and update integration tests. Official publication is gated by the manual main-branch workflow, desktop approval and automated checks.
+
+### Physical desktop acceptance — V2.8.0 candidate
+
+Use the `KapoySticky-native-x64` artifact from [passing build #252](https://github.com/ny0r/Kapoy-Sticky/actions/runs/49668960849#artifacts) (GitHub sign-in may be required) in a disposable Windows test account or VM. The run also contains the QA reports; its summary records the candidate executable SHA-256. Do not overwrite the stable EXE or test against irreplaceable production notes: candidates share the normal per-user data directory and registry settings. Back up existing notes and settings first. Record the exact build SHA, Windows version, displays and scale factors, and the outcome of each item:
+
+- [ ] Windows 10 and 11: launch from tray and taskbar, create and edit notes, close/reopen the application, and verify saved text, checklist state, note positions and settings.
+- [ ] Switch between external applications and the desktop; verify notes stay open behind apps without stealing focus or becoming always-on-top.
+- [ ] Move and resize notes across mixed-scale monitors (e.g. 100% and 150%), disconnect/reconnect a display, and check clipping, readability, placement and snapping.
+- [ ] Check dark/light/custom themes, toolbar overflow, rich-text selection, scrollbar behavior, and gradient-header appearance; record any remaining body-gradient or DPI limitations.
+- [ ] Verify the standalone update replacement, automatic reopening and success notification on disposable data; confirm the original fixture survives.
+- [ ] Observe startup and settled resource usage on the physical desktop; compare both windows with the runner results rather than treating one sample as a guarantee.
+
+Approval is still outstanding until the user has reviewed these results and any known limitations. A passing runner build alone does not constitute physical acceptance.
 
 ## Feedback & history
 
