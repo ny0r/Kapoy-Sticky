@@ -1,7 +1,7 @@
 name: Native Windows build
 on:
   push:
-    branches: [main, v2.4.0-workspace, v2.4.1-desktop-focus, v2.4.2-foreground, v2.4.3-desktop-lock, v2.4.4-rendering, 'upgrade/v2.5.0-cleanup', 'upgrade/v2.5.1-update-experience', 'upgrade/v2.6.0-desktop-stability', 'upgrade/v2.7.0-productivity', 'upgrade/v2.8.0-workspace']
+    branches: [main, v2.4.0-workspace, v2.4.1-desktop-focus, v2.4.2-foreground, v2.4.3-desktop-lock, v2.4.4-rendering, 'upgrade/v2.5.0-cleanup', 'upgrade/v2.5.1-update-experience', 'upgrade/v2.6.0-desktop-stability', 'upgrade/v2.7.0-productivity', 'upgrade/v2.8.0-workspace', 'upgrade/v2.8.0-rendering']
     paths: ['native/**', 'assets/**', 'tools/New-Icon.ps1', 'tools/Test-CandidateUpgrade.ps1', '.github/workflows/native.yml']
   workflow_dispatch:
     inputs:
@@ -49,7 +49,7 @@ jobs:
         run: |
           $size = (Get-Item native-output/KapoySticky.exe).Length
           Write-Host "Native EXE bytes: $size"
-          if ("${{ github.ref }}" -eq "refs/heads/upgrade/v2.8.0-workspace" -and (Get-Item native-output/KapoySticky.exe).VersionInfo.ProductVersion -ne "2.8.0") { throw "Workspace version mismatch" }
+          if ("${{ github.ref }}" -like "refs/heads/upgrade/v2.8.0-*" -and (Get-Item native-output/KapoySticky.exe).VersionInfo.ProductVersion -ne "2.8.0") { throw "Workspace version mismatch" }
           if ($size -gt 1572864) { throw "Size budget exceeded" }
           $deps = Get-Content native-output/dependencies.txt -Raw
           Write-Host $deps
@@ -69,7 +69,7 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "Updater integration test failed" }
           Write-Host "Executable replacement, process restart and rollback passed"
       - name: Verify candidate with actual previously shipped updater
-        if: github.ref == 'refs/heads/upgrade/v2.8.0-workspace' || github.ref == 'refs/heads/main'
+        if: startsWith(github.ref, 'refs/heads/upgrade/v2.8.0-') || github.ref == 'refs/heads/main'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -119,7 +119,7 @@ jobs:
           $data | Add-Member -NotePropertyName extendedQa -NotePropertyValue $extended -Force
           $data | ConvertTo-Json -Depth 10 | Set-Content native-output/smoke.json -Encoding utf8
       - name: Measure idle CPU (workspace branch)
-        if: github.ref == 'refs/heads/upgrade/v2.8.0-workspace' || (github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_release)
+        if: startsWith(github.ref, 'refs/heads/upgrade/v2.8.0-') || (github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_release)
         shell: pwsh
         run: |
           $p = Start-Process native-output/KapoySticky.exe -ArgumentList '--idle-qa' -PassThru
