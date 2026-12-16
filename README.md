@@ -40,7 +40,14 @@ The versioned candidate at commit `90b49bfd6c9815508e5747ee1b26e9ec21117556` pas
 
 ### Rendering development branch
 
-The separate `upgrade/v2.8.0-rendering` branch is experimenting with additional monitor-recovery and note-rendering improvements without changing the verified workspace release candidate. Its proposed opt-in **Gradient body (checklists)** setting paints the checklist viewport and surrounding body in a coordinated, contrast-checked gradient, while retaining the normal listbox selection, task editing and scrolling behavior. Rich-text notes continue using the native solid editor surface; no Rich Edit replacement or full per-monitor DPI awareness is claimed. Monitor changes now defer fitting minimized or moving notes until they are restored or released and preserve geometry when the display work area cannot be determined. These changes await Windows CI and mixed-DPI physical validation.
+The `upgrade/v2.8.0-rendering` branch keeps these experiments separate from the verified workspace candidate.
+
+- **Gradient body while reading** is an optional setting for rich-text notes. Enable it in the note’s personalization menu, clear the selection and click outside the editor. The preview shades pixels that match the paper color. The native solid background returns when you edit or select text, when Windows High Contrast is active, or when the editor exceeds 4,194,304 pixels. A highlight identical to the paper color can blend into the preview. The saved formatting stays intact.
+- **Gradient body (checklists)** paints the checklist and surrounding body while retaining native task selection, editing and scrolling.
+- Display changes defer repositioning hidden, minimized or moving notes until shown, restored or released. Full per-monitor DPI scaling remains outstanding.
+- Repeat launches reuse successfully registered taskbar actions for the same executable until the Windows user registry hive unloads. A failed registration is retried on the next launch.
+
+For desktop acceptance, try a formatted note with links, highlighting and multiple screens of text. Scroll while the editor is inactive, select text, type, undo, switch themes and reopen the note. Check for blank areas, stale pixels and changes to formatting or scroll position. Repeat on monitors with different scaling settings.
 
 ## Features at a glance
 
