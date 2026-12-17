@@ -81,7 +81,30 @@ static void testUpdateMarkerConsumption(){
  fs::remove_all(dir);
 }
 static void trace(const char* s){stage.store(s);}
-static void watchdog(){try{auto path=dataPath().parent_path()/L"diagnostics.log";fs::create_directories(path.parent_path());std::ofstream log(path,std::ios::trunc);log<<"Kapoy Sticky 2.8.0 diagnostic; no note content\n"<<std::flush;SetThreadPriority(GetCurrentThread(),THREAD_PRIORITY_BELOW_NORMAL);const char* last=nullptr;bool reported=false;auto began=GetTickCount64(),sampleAt=began;while(!watchdogStop){auto tick=GetTickCount64();if(tick-began<120000&&tick-sampleAt>=(tick-began<15000?2000:10000)){sampleAt=tick;FILETIME created{},exited{},kernel{},user{};IO_COUNTERS io{};PROCESS_MEMORY_COUNTERS pm{sizeof(pm)};if(GetProcessTimes(GetCurrentProcess(),&created,&exited,&kernel,&user)&&GetProcessIoCounters(GetCurrentProcess(),&io)&&GetProcessMemoryInfo(GetCurrentProcess(),&pm,sizeof(pm))){ULARGE_INTEGER k{},u{};k.LowPart=kernel.dwLowDateTime;k.HighPart=kernel.dwHighDateTime;u.LowPart=user.dwLowDateTime;u.HighPart=user.dwHighDateTime;log<<"startup sample elapsed_ms="<<tick-began<<" cpu_ms="<<(k.QuadPart+u.QuadPart)/10000<<" read_bytes="<<io.ReadTransferCount<<" write_bytes="<<io.WriteTransferCount<<" working_set="<<pm.WorkingSetSize<<"\n";}}auto now=stage.load();if(now!=last){log<<GetTickCount64()<<" "<<now<<std::endl;last=now;}auto beat=heartbeat.load();if(beat&&GetTickCount64()-beat>5000){if(!reported){log<<"UI heartbeat stalled; last stage: "<<now<<std::endl;reported=true;}}else reported=false;if(watchdogWake){if(WaitForSingleObject(watchdogWake,1000)!=WAIT_TIMEOUT)break;}else Sleep(1000);}}catch(...){}}
+// Wake at the next diagnostic sample or the first possible stale heartbeat.
+// Read the heartbeat before reading the clock so a concurrent UI tick cannot
+// underflow the unsigned age. Recheck once a second during a stall.
+static constexpr DWORD diagnosticWait(ULONGLONG age, ULONGLONG elapsed, ULONGLONG sinceSample){
+ DWORD wait=age>5000 ? 1000 : DWORD(5001-age);
+ if(elapsed<120000){
+  const DWORD period=elapsed<15000 ? 2000 : 10000;
+  if(sinceSample>=period)return 1;
+  if(period-sinceSample<wait)wait=DWORD(period-sinceSample);
+ }
+ return wait;
+}
+static_assert(diagnosticWait(0,0,0)==2000 && diagnosticWait(500,20000,9000)==1000);
+static_assert(diagnosticWait(0,120000,15000)==5001 && diagnosticWait(5000,25000,0)==1);
+static_assert(diagnosticWait(5001,120000,0)==1000 && diagnosticWait(4999,80000,9999)==1);
+static void watchdog(){try{auto path=dataPath().parent_path()/L"diagnostics.log";fs::create_directories(path.parent_path());std::ofstream log(path,std::ios::trunc);log<<"Kapoy Sticky 2.8.0 diagnostic; no note content\n"<<std::flush;SetThreadPriority(GetCurrentThread(),THREAD_PRIORITY_BELOW_NORMAL);const char* last=nullptr;bool reported=false;auto began=GetTickCount64(),sampleAt=began;while(!watchdogStop){auto tick=GetTickCount64();if(tick-began<120000&&tick-sampleAt>=(tick-began<15000?2000:10000)){sampleAt=tick;FILETIME created{},exited{},kernel{},user{};IO_COUNTERS io{};PROCESS_MEMORY_COUNTERS pm{sizeof(pm)};if(GetProcessTimes(GetCurrentProcess(),&created,&exited,&kernel,&user)&&GetProcessIoCounters(GetCurrentProcess(),&io)&&GetProcessMemoryInfo(GetCurrentProcess(),&pm,sizeof(pm))){ULARGE_INTEGER k{},u{};k.LowPart=kernel.dwLowDateTime;k.HighPart=kernel.dwHighDateTime;u.LowPart=user.dwLowDateTime;u.HighPart=user.dwHighDateTime;log<<"startup sample elapsed_ms="<<tick-began<<" cpu_ms="<<(k.QuadPart+u.QuadPart)/10000<<" read_bytes="<<io.ReadTransferCount<<" write_bytes="<<io.WriteTransferCount<<" working_set="<<pm.WorkingSetSize<<"\n";}}auto now=stage.load();if(now!=last){log<<GetTickCount64()<<" "<<now<<std::endl;last=now;}auto beat=heartbeat.load();
+ auto clockNow=GetTickCount64();
+ auto age=beat ? clockNow-beat : 0;
+ if(age>5000){
+  if(!reported){log<<"UI heartbeat stalled; last stage: "<<now<<std::endl;reported=true;}
+ }else reported=false;
+ const DWORD delay=diagnosticWait(age,clockNow-began,clockNow-sampleAt);
+ if(watchdogWake){if(WaitForSingleObject(watchdogWake,delay)!=WAIT_TIMEOUT)break;}
+ else Sleep(1000);}}catch(...){}}
 static bool plainRestore=true;
 static HBRUSH creamBrush=CreateSolidBrush(CozyUI::rgb(CozyUI::cream));
 static HWND listWindow=nullptr,searchBox=nullptr;
