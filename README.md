@@ -51,6 +51,21 @@ The `upgrade/v2.8.0-rendering` branch keeps these experiments separate from the 
 - Display changes defer repositioning hidden, minimized or moving notes until shown, restored or released. Physical mixed-monitor verification remains outstanding.
 - Repeat launches reuse successfully registered taskbar actions for the same executable until the Windows user registry hive unloads. A failed registration is retried on the next launch.
 
+### Windows stability and startup measurements
+
+[Build #263](https://github.com/ny0r/Kapoy-Sticky/actions/runs/49979351709) tested `d4ad7d3` for three hours. All 79 UI checks passed. The run recorded 42,606 responsiveness probes, 2,158 stress cycles, no save failures and 70 GDI handles at both endpoints. The shipped updater and rollback checks passed. This experimental build remains unpublished.
+
+| Metric | [Baseline #262](https://github.com/ny0r/Kapoy-Sticky/actions/runs/49979247958) | [Build #263](https://github.com/ny0r/Kapoy-Sticky/actions/runs/49979351709) |
+| --- | ---: | ---: |
+| First launch CPU time through 75 s | 78.125 ms | 125 ms |
+| Peak working set through 75 s | 28.57 MiB | 28.59 MiB |
+| CPU during seconds 15–75, one core | 0.052% | 0.052% |
+| Working set at 75 s | 28.45 MiB | 28.44 MiB |
+| Steady working set | 18.73 MiB | 16.39 MiB |
+| Repeat launch CPU time through 75 s | 62.5 ms | 78.125 ms |
+
+Each run used a separate Windows runner and one sample per launch type. Both first launches started without cached taskbar actions. Both repeat launches had the cache. The idle fixture omits automatic network update checks. First-launch measurements still exceed the 20 MiB and 0.03% targets. Recheck with repeated samples on the same machine before drawing conclusions about the timing change.
+
 For desktop acceptance, try a formatted note with links, highlighting and multiple screens of text. Scroll while the editor is inactive, select text, type, undo, switch themes and reopen the note. Check for blank areas, stale pixels and changes to formatting or scroll position. Repeat on monitors with different scaling settings. Move a note between displays at 100% and 150% or higher, including a display to the left of the primary monitor. Hover over all 11 toolbar buttons near each screen edge. Move a formatted note and a checklist back and forth. Check the caret, selected text, zoom, task count, compact mode and collapsed height. Save the workspace, restart, and restore it. Confirm sizes do not drift. Move the dashboard between displays, cycle through all three card sizes and try opening cards after scrolling. Check the keyboard focus outline and search text at each scale. Move Settings between the same displays, switch tabs, scroll to Done and return to the first display. Verify the controls keep their spacing and the window stays inside the work area. Confirm toolbar labels are legible, remain inside the work area and leave the note in place.
 
 ## Features at a glance
