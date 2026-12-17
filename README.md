@@ -66,6 +66,21 @@ The `upgrade/v2.8.0-rendering` branch keeps these experiments separate from the 
 
 Each run used a separate Windows runner and one sample per launch type. Both first launches started without cached taskbar actions. Both repeat launches had the cache. The idle fixture omits automatic network update checks. First-launch measurements still exceed the 20 MiB and 0.03% targets. Recheck with repeated samples on the same machine before drawing conclusions about the timing change.
 
+#### Same-runner startup comparison
+
+[Build #264](https://github.com/ny0r/Kapoy-Sticky/actions/runs/50174067801) compared the #263 dashboard with a version that removes a duplicate list refresh and signals the dashboard when stored notes are ready. Each row shows medians from four launches on the same Windows runner, in balanced order. Each launch started without matching cached taskbar actions. All 16 registered the actions by 75 seconds and exited cleanly. The comparison binaries exited at 80 seconds and skipped automatic network update checks.
+
+| Dashboard | Taskbar delay | CPU time through 75 s | One-core CPU during 15–75 s | Working set at 75 s |
+| --- | ---: | ---: | ---: | ---: |
+| Previous | 2 s | 85.94 ms | 0.000% | 28.56 MiB |
+| Updated | 2 s | 93.75 ms | 0.013% | 28.57 MiB |
+| Previous | 60 s | 101.56 ms | 0.078% | 28.62 MiB |
+| Updated | 60 s | 85.94 ms | 0.078% | 28.64 MiB |
+
+Keep the 2-second delay for earlier access to taskbar actions. All eight early registrations stayed below 0.03% during the idle window. Delaying registration puts that work inside the sample. Total CPU time varied widely and showed no consistent savings from either change.
+
+The separate Windows regression job passed 79 UI checks, 3,555 responsiveness probes and 179 stress cycles. There were no save failures and GDI handles stayed at 70 across the run endpoints. First launch measured 0.000% CPU in both idle windows, with 28.58 MiB at 75 seconds and 16.27 MiB at 180 seconds. The cached repeat launch measured 0.052% CPU and 19.80 MiB at 75 seconds. First-launch memory still exceeded 20 MiB at 75 seconds and repeat-launch CPU exceeded 0.03%.
+
 For desktop acceptance, try a formatted note with links, highlighting and multiple screens of text. Scroll while the editor is inactive, select text, type, undo, switch themes and reopen the note. Check for blank areas, stale pixels and changes to formatting or scroll position. Repeat on monitors with different scaling settings. Move a note between displays at 100% and 150% or higher, including a display to the left of the primary monitor. Hover over all 11 toolbar buttons near each screen edge. Move a formatted note and a checklist back and forth. Check the caret, selected text, zoom, task count, compact mode and collapsed height. Save the workspace, restart, and restore it. Confirm sizes do not drift. Move the dashboard between displays, cycle through all three card sizes and try opening cards after scrolling. Check the keyboard focus outline and search text at each scale. Move Settings between the same displays, switch tabs, scroll to Done and return to the first display. Verify the controls keep their spacing and the window stays inside the work area. Confirm toolbar labels are legible, remain inside the work area and leave the note in place.
 
 ## Features at a glance
