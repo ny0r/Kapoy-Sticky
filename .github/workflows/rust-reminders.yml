@@ -1,0 +1,177 @@
+name: Rust reminder experiment
+on:
+  push:
+    branches: ['experiment/v3-rust']
+    paths: ['rust/**', 'native/**', '.github/workflows/rust-reminders.yml']
+permissions:
+  contents: read
+jobs:
+  hybrid:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+      - name: Test Rust and produce an x64 MSVC object
+        shell: cmd
+        run: |
+          rustc -Vv
+          rustc --edition 2021 --test rust/reminders.rs -o reminder-tests.exe
+          if errorlevel 1 exit /b 1
+          reminder-tests.exe
+          if errorlevel 1 exit /b 1
+          rustc --edition 2021 --target x86_64-pc-windows-msvc --crate-type lib --emit=obj -C panic=abort -O rust/reminders.rs -o native/reminders.obj
+      - name: Generate original icon
+        shell: powershell
+        run: powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File tools/New-Icon.ps1
+      - name: Obtain pinned JSON header
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force native/include/nlohmann
+          Invoke-WebRequest 'https://raw.githubusercontent.com/nlohmann/json/v3.11.3/single_include/nlohmann/json.hpp' -OutFile native/include/nlohmann/json.hpp
+      - name: Compile native x64 executable
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSROOT=%%i"
+          if not defined VSROOT exit /b 1
+          call "%VSROOT%\VC\Auxiliary\Build\vcvars64.bat"
+          if errorlevel 1 exit /b 1
+          mkdir native-output
+          pushd native
+          rc /nologo /fo kapoy.res kapoy.rc
+          if errorlevel 1 exit /b 1
+          cl /nologo /std:c++17 /EHsc /O2 /MT /utf-8 /Iinclude /DKAPOY_RUST_REMINDERS main.cpp reminders.obj kapoy.res /Fe:..\native-output\KapoySticky.exe /link /SUBSYSTEM:WINDOWS /OPT:REF /OPT:ICF user32.lib gdi32.lib gdiplus.lib shell32.lib ole32.lib crypt32.lib comdlg32.lib comctl32.lib dwmapi.lib psapi.lib uuid.lib propsys.lib advapi32.lib
+          if errorlevel 1 exit /b 1
+          popd
+          dumpbin /dependents native-output\KapoySticky.exe > native-output\dependencies.txt
+      - name: Verify size and runtime dependencies
+        shell: pwsh
+        run: |
+          $size = (Get-Item native-output/KapoySticky.exe).Length
+          Write-Host "Native EXE bytes: $size"
+
+          if ($size -gt 1572864) { throw "Size budget exceeded" }
+          $deps = Get-Content native-output/dependencies.txt -Raw
+          Write-Host $deps
+          if ($deps -match '(?i)(VCRUNTIME|MSVCP[0-9]|hostfxr|coreclr|mscoree)') { throw "External runtime dependency detected" }
+      - name: Compare 10083 reminder cases and run native storage tests
+        shell: pwsh
+        run: |
+          $errorReport = Join-Path $env:TEMP kapoy-self-test-error.txt
+          Remove-Item $errorReport -ErrorAction SilentlyContinue
+          $p = Start-Process native-output/KapoySticky.exe -ArgumentList '--self-test' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { if (Test-Path $errorReport) { Get-Content $errorReport }; throw "Native regression tests failed (exit $($p.ExitCode))" }
+      - name: Native window, editing, persistence and responsiveness smoke test
+        shell: pwsh
+        run: |
+          $report = Join-Path $env:TEMP kapoy-native-smoke.json
+          Remove-Item $report -ErrorAction SilentlyContinue
+          $extended = $false
+          $smokeArgs = if ($extended) { '--ui-smoke --extended' } else { '--ui-smoke' }
+          $p = Start-Process native-output/KapoySticky.exe -ArgumentList $smokeArgs -PassThru
+          Add-Type @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class KapoyProbe {
+            [DllImport("user32.dll", SetLastError=true)]
+            public static extern IntPtr SendMessageTimeout(IntPtr h, uint m, UIntPtr w, IntPtr l, uint flags, uint ms, out UIntPtr result);
+          }
+          '@
+          $probes = 0
+          $deadline = [DateTime]::UtcNow.AddSeconds($(if ($extended) { 10920 } else { 960 }))
+          while (!$p.HasExited -and [DateTime]::UtcNow -lt $deadline) {
+            $p.Refresh()
+            if ($p.MainWindowHandle -ne [IntPtr]::Zero) {
+              $result = [UIntPtr]::Zero
+              if ([KapoyProbe]::SendMessageTimeout($p.MainWindowHandle, 0, [UIntPtr]::Zero, [IntPtr]::Zero, 2, 1000, [ref]$result) -eq [IntPtr]::Zero -and !$p.HasExited) { $p.Kill(); throw "Native note failed responsiveness probe" }
+              $probes++
+            }
+            Start-Sleep -Milliseconds 250
+          }
+          if (!$p.HasExited) { $p.Kill(); throw "UI smoke timed out" }
+          if ($probes -lt $(if ($extended) { 30000 } else { 2500 })) { throw "Insufficient responsiveness probes: $probes" }
+          Write-Host "Responsiveness probes passed: $probes"
+          if (Test-Path $report) { Get-Content $report }; if ($p.ExitCode -ne 0 -or !(Test-Path $report)) { throw "UI smoke failed (exit $($p.ExitCode))" }
+          $data = Get-Content $report -Raw | ConvertFrom-Json
+          if (!$data.taskbarStyleAndIcon -or !$data.cozySmokeOk -or $data.saveFailed) { throw "Native regression failed" }
+          if ($data.workingSetBytes -gt 20971520) { Write-Warning "Working set exceeds 20 MiB target" }
+          if ($data.startupMs -gt 100) { Write-Warning "Startup exceeds 100 ms target" }
+          if ($data.gdiFinal -gt $data.gdiBaseline) { throw "GDI resource growth" }
+          Get-Content $report
+          $data | Add-Member -NotePropertyName responsivenessProbes -NotePropertyValue $probes -Force
+          $data | Add-Member -NotePropertyName extendedQa -NotePropertyValue $extended -Force
+          $data | ConvertTo-Json -Depth 10 | Set-Content native-output/smoke.json -Encoding utf8
+      - name: Measure hybrid idle CPU
+
+        shell: pwsh
+        run: |
+          $key = 'HKCU:\Software\KapoySticky\ShellSession'
+          $stamp = Get-ItemPropertyValue -LiteralPath $key -Name CommittedTasks -ErrorAction SilentlyContinue
+          $exePath = (Get-Item native-output/KapoySticky.exe).FullName
+          $cached = [bool]($stamp -and $stamp.StartsWith("tasks-v1|$exePath|", [StringComparison]::OrdinalIgnoreCase))
+          $p = Start-Process native-output/KapoySticky.exe -ArgumentList '--idle-qa' -PassThru
+          try {
+            Start-Sleep -Seconds 15
+            $p.Refresh()
+            if ($p.HasExited) { throw "Idle fixture exited early" }
+            $cpuStart = $p.TotalProcessorTime.TotalSeconds
+            $watch = [System.Diagnostics.Stopwatch]::StartNew()
+            Start-Sleep -Seconds 60
+            $p.Refresh()
+            if ($p.HasExited) { throw "Idle fixture exited during sample" }
+            $elapsed = $watch.Elapsed.TotalSeconds
+            $percent = 100 * ($p.TotalProcessorTime.TotalSeconds - $cpuStart) / $elapsed
+            # Keep the original startup-window measurement for comparison; sample steady state separately.
+            $result = @{ taskbarCachePresent = $cached; cumulativeCpuMs = $p.TotalProcessorTime.TotalMilliseconds; peakWorkingSetBytes = $p.PeakWorkingSet64; elapsedSeconds = $elapsed; cpuPercentOneCore = $percent; workingSetBytes = $p.WorkingSet64; privateBytes = $p.PrivateMemorySize64 }
+            Start-Sleep -Seconds 45
+            $p.Refresh()
+            if ($p.HasExited) { throw "Idle fixture exited before steady-state sample" }
+            $steadyCpuStart = $p.TotalProcessorTime.TotalSeconds
+            $steadyWatch = [System.Diagnostics.Stopwatch]::StartNew()
+            Start-Sleep -Seconds 60
+            $p.Refresh()
+            if ($p.HasExited) { throw "Idle fixture exited during steady-state sample" }
+            $steadyElapsed = $steadyWatch.Elapsed.TotalSeconds
+            $steadyPercent = 100 * ($p.TotalProcessorTime.TotalSeconds - $steadyCpuStart) / $steadyElapsed
+            $result.steadyState = @{ elapsedSeconds = $steadyElapsed; cpuPercentOneCore = $steadyPercent; workingSetBytes = $p.WorkingSet64; privateBytes = $p.PrivateMemorySize64 }
+            $result | ConvertTo-Json -Depth 4 | Tee-Object -FilePath native-output/idle.json
+            if ($percent -gt 0.03) { Write-Warning "Startup-window idle CPU exceeds 0.03% of one logical core" }
+            if ($result.workingSetBytes -gt 20971520) { Write-Warning "Startup-window idle working set exceeds 20 MiB target" }
+            if ($steadyPercent -gt 0.03) { Write-Warning "Steady-state idle CPU exceeds 0.03% of one logical core" }
+            if ($result.steadyState.workingSetBytes -gt 20971520) { Write-Warning "Steady-state idle working set exceeds 20 MiB target" }
+            if (!$p.WaitForExit(45000)) { throw "Idle fixture did not shut down normally" }
+            if ($p.ExitCode -ne 0) { throw "Idle fixture failed" }
+          } finally { if (!$p.HasExited) { $p.Kill() } }
+      - name: Measure repeat launch on the same Windows runner
+        if: github.ref == 'refs/heads/upgrade/v2.8.0-rendering'
+        shell: pwsh
+        run: |
+          $key = 'HKCU:\Software\KapoySticky\ShellSession'
+          $stamp = Get-ItemPropertyValue -LiteralPath $key -Name CommittedTasks -ErrorAction SilentlyContinue
+          $exe = (Get-Item native-output/KapoySticky.exe).FullName
+          $ready = [bool]($stamp -and $stamp.StartsWith("tasks-v1|$exe|", [StringComparison]::OrdinalIgnoreCase))
+          $p = Start-Process $exe -ArgumentList '--idle-qa' -PassThru
+          try {
+            Start-Sleep -Seconds 15
+            $p.Refresh()
+            if ($p.HasExited) { throw "Repeat launch exited early" }
+            $cpu = $p.TotalProcessorTime.TotalSeconds
+            $watch = [System.Diagnostics.Stopwatch]::StartNew()
+            Start-Sleep -Seconds 60
+            $p.Refresh()
+            if ($p.HasExited) { throw "Repeat launch exited during sample" }
+            $elapsed = $watch.Elapsed.TotalSeconds
+            $repeat = @{
+              taskbarCachePresent = $ready
+              cumulativeCpuMs = $p.TotalProcessorTime.TotalMilliseconds
+              peakWorkingSetBytes = $p.PeakWorkingSet64
+              elapsedSeconds = $elapsed
+              cpuPercentOneCore = 100 * ($p.TotalProcessorTime.TotalSeconds - $cpu) / $elapsed
+              workingSetBytes = $p.WorkingSet64
+              privateBytes = $p.PrivateMemorySize64
+            }
+            if (!$ready) { Write-Warning "Shell task cache unavailable. Treat repeat measurement as uncached." }
+            $idle = Get-Content native-output/idle.json -Raw | ConvertFrom-Json
+            $idle | Add-Member -NotePropertyName repeatLaunch -NotePropertyValue $repeat
+            $idle | ConvertTo-Json -Depth 4 | Tee-Object -FilePath native-output/idle.json
+            if (!$p.WaitForExit(155000) -or $p.ExitCode -ne 0) { throw "Repeat launch failed to exit cleanly" }
+          } finally { if (!$p.HasExited) { $p.Kill() } }
