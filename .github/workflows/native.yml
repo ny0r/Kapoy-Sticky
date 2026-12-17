@@ -122,6 +122,10 @@ jobs:
         if: startsWith(github.ref, 'refs/heads/upgrade/v2.8.0-') || (github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_release)
         shell: pwsh
         run: |
+          $key = 'HKCU:\Software\KapoySticky\ShellSession'
+          $stamp = Get-ItemPropertyValue -LiteralPath $key -Name CommittedTasks -ErrorAction SilentlyContinue
+          $exePath = (Get-Item native-output/KapoySticky.exe).FullName
+          $cached = [bool]($stamp -and $stamp.StartsWith("tasks-v1|$exePath|", [StringComparison]::OrdinalIgnoreCase))
           $p = Start-Process native-output/KapoySticky.exe -ArgumentList '--idle-qa' -PassThru
           try {
             Start-Sleep -Seconds 15
@@ -135,7 +139,7 @@ jobs:
             $elapsed = $watch.Elapsed.TotalSeconds
             $percent = 100 * ($p.TotalProcessorTime.TotalSeconds - $cpuStart) / $elapsed
             # Keep the original startup-window measurement for comparison; sample steady state separately.
-            $result = @{ elapsedSeconds = $elapsed; cpuPercentOneCore = $percent; workingSetBytes = $p.WorkingSet64; privateBytes = $p.PrivateMemorySize64 }
+            $result = @{ taskbarCachePresent = $cached; cumulativeCpuMs = $p.TotalProcessorTime.TotalMilliseconds; peakWorkingSetBytes = $p.PeakWorkingSet64; elapsedSeconds = $elapsed; cpuPercentOneCore = $percent; workingSetBytes = $p.WorkingSet64; privateBytes = $p.PrivateMemorySize64 }
             Start-Sleep -Seconds 45
             $p.Refresh()
             if ($p.HasExited) { throw "Idle fixture exited before steady-state sample" }
@@ -176,6 +180,8 @@ jobs:
             $elapsed = $watch.Elapsed.TotalSeconds
             $repeat = @{
               taskbarCachePresent = $ready
+              cumulativeCpuMs = $p.TotalProcessorTime.TotalMilliseconds
+              peakWorkingSetBytes = $p.PeakWorkingSet64
               elapsedSeconds = $elapsed
               cpuPercentOneCore = 100 * ($p.TotalProcessorTime.TotalSeconds - $cpu) / $elapsed
               workingSetBytes = $p.WorkingSet64
@@ -211,6 +217,9 @@ jobs:
           )
           if (Test-Path native-output/idle.json) {
             $idle = Get-Content native-output/idle.json -Raw | ConvertFrom-Json
+            $rows += "| Taskbar cache present before first sample | $($idle.taskbarCachePresent) |"
+            $rows += "| CPU time from launch through 75 seconds (ms) | $($idle.cumulativeCpuMs) |"
+            $rows += "| Peak working set through 75 seconds (bytes) | $($idle.peakWorkingSetBytes) |"
             $rows += "| Startup-window idle CPU (%) | $($idle.cpuPercentOneCore) |"
             $rows += "| Startup-window idle working set bytes | $($idle.workingSetBytes) |"
             if ($idle.repeatLaunch) {
