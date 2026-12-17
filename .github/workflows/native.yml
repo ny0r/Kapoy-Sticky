@@ -280,3 +280,93 @@ jobs:
       contents: read
       actions: read
     uses: ./.github/workflows/live-update.yml
+  startup-comparison:
+    if: github.ref == 'refs/heads/upgrade/v2.8.0-rendering' && contains(github.event.head_commit.message, '[compare-startup]')
+    runs-on: windows-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - name: Generate original icon
+        shell: powershell
+        run: powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File tools/New-Icon.ps1
+      - name: Obtain pinned JSON header
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force native/include/nlohmann
+          Invoke-WebRequest 'https://raw.githubusercontent.com/nlohmann/json/v3.11.3/single_include/nlohmann/json.hpp' -OutFile native/include/nlohmann/json.hpp
+      - uses: actions/checkout@v5
+        with:
+          ref: d4ad7d3dfcad62a4916307a48941b7d92799dbfd
+          path: original
+          persist-credentials: false
+      - name: Prepare isolated comparison sources
+        shell: pwsh
+        run: |
+          foreach ($version in 'original','current') {
+            $path = if ($version -eq 'original') { 'original/native/main.cpp' } else { 'native/main.cpp' }
+            $source = Get-Content -LiteralPath $path -Raw
+            if (!$source.Contains('SetTimer(w,26,2000,nullptr)') -or !$source.Contains('SetTimer(hub,25,210000,nullptr)')) { throw 'Unexpected startup source' }
+            foreach ($delay in 2,60) {
+              # Only these disposable copies exit at 80s, after the full 75s sample.
+              $sample = $source.Replace('SetTimer(hub,25,210000,nullptr)','SetTimer(hub,25,80000,nullptr)').Replace('SetTimer(w,26,2000,nullptr)',"SetTimer(w,26,$($delay * 1000),nullptr)")
+              Set-Content -LiteralPath "native/$version$delay.cpp" -Value $sample -Encoding utf8NoBOM
+            }
+          }
+      - name: Compile native x64 executable
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSROOT=%%i"
+          if not defined VSROOT exit /b 1
+          call "%VSROOT%\VC\Auxiliary\Build\vcvars64.bat"
+          if errorlevel 1 exit /b 1
+          mkdir native-output
+          pushd native
+          rc /nologo /fo kapoy.res kapoy.rc
+          if errorlevel 1 exit /b 1
+          cl /nologo /std:c++17 /EHsc /O2 /MT /utf-8 /Iinclude original2.cpp kapoy.res /Fe:..\native-output\original2.exe /link /SUBSYSTEM:WINDOWS /OPT:REF /OPT:ICF user32.lib gdi32.lib gdiplus.lib shell32.lib ole32.lib crypt32.lib comdlg32.lib comctl32.lib dwmapi.lib psapi.lib uuid.lib propsys.lib advapi32.lib
+          if errorlevel 1 exit /b 1
+          cl /nologo /std:c++17 /EHsc /O2 /MT /utf-8 /Iinclude original60.cpp kapoy.res /Fe:..\native-output\original60.exe /link /SUBSYSTEM:WINDOWS /OPT:REF /OPT:ICF user32.lib gdi32.lib gdiplus.lib shell32.lib ole32.lib crypt32.lib comdlg32.lib comctl32.lib dwmapi.lib psapi.lib uuid.lib propsys.lib advapi32.lib
+          if errorlevel 1 exit /b 1
+          cl /nologo /std:c++17 /EHsc /O2 /MT /utf-8 /Iinclude current2.cpp kapoy.res /Fe:..\native-output\current2.exe /link /SUBSYSTEM:WINDOWS /OPT:REF /OPT:ICF user32.lib gdi32.lib gdiplus.lib shell32.lib ole32.lib crypt32.lib comdlg32.lib comctl32.lib dwmapi.lib psapi.lib uuid.lib propsys.lib advapi32.lib
+          if errorlevel 1 exit /b 1
+          cl /nologo /std:c++17 /EHsc /O2 /MT /utf-8 /Iinclude current60.cpp kapoy.res /Fe:..\native-output\current60.exe /link /SUBSYSTEM:WINDOWS /OPT:REF /OPT:ICF user32.lib gdi32.lib gdiplus.lib shell32.lib ole32.lib crypt32.lib comdlg32.lib comctl32.lib dwmapi.lib psapi.lib uuid.lib propsys.lib advapi32.lib
+          if errorlevel 1 exit /b 1
+          popd
+      - name: Compare four startup variants in balanced order
+        shell: pwsh
+        run: |
+          $reports = @()
+          $names = 'original2','original60','current2','current60'
+          $key = 'HKCU:\Software\KapoySticky\ShellSession'
+          foreach ($order in '0132','1203','2310','3021') {
+            foreach ($digit in $order.ToCharArray()) {
+              $name = $names[[int]::Parse([string]$digit)]
+              $exe = (Get-Item "native-output/$name.exe").FullName
+              $previous = Get-ItemPropertyValue -LiteralPath $key -Name CommittedTasks -ErrorAction SilentlyContinue
+              if ($previous -and $previous.StartsWith("tasks-v1|$exe|")) { throw 'Expected uncached launch' }
+              $p = Start-Process $exe -ArgumentList '--idle-qa' -PassThru
+              try {
+                Start-Sleep -Seconds 15
+                $p.Refresh()
+                if ($p.HasExited -or !$p.MainWindowHandle) { throw 'Dashboard did not open' }
+                $first = $p.TotalProcessorTime.TotalMilliseconds
+                $timer = [Diagnostics.Stopwatch]::StartNew()
+                Start-Sleep -Seconds 60
+                $p.Refresh()
+                if ($p.HasExited) { throw 'Unexpected exit' }
+                $total = $p.TotalProcessorTime.TotalMilliseconds
+                $stamp = Get-ItemPropertyValue -LiteralPath $key -Name CommittedTasks -ErrorAction SilentlyContinue
+                $row = [ordered]@{ variant=$name; cpuMs=$total; idlePercent=100*($total-$first)/$timer.Elapsed.TotalMilliseconds; peakBytes=$p.PeakWorkingSet64; residentBytes=$p.WorkingSet64; registered=[bool]($stamp -and $stamp.StartsWith("tasks-v1|$exe|")) }
+                $reports += $row
+                Write-Host ("StartupSample " + ($row | ConvertTo-Json -Compress))
+                if (!$p.WaitForExit(20000) -or $p.ExitCode -ne 0) { throw 'Unclean exit' }
+              } finally { if (!$p.HasExited) { $p.Kill() } }
+            }
+          }
+          $reports | ConvertTo-Json | Set-Content startup-comparison.json
+      - uses: actions/upload-artifact@v5
+        with:
+          name: startup-comparison
+          path: startup-comparison.json
