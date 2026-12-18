@@ -231,13 +231,13 @@ static bool inViewCpp(const json& n,int scope,int view){
 #ifdef KAPOY_RUST_CORE
 extern "C" bool kapoy_in_view(unsigned flags,int view);
 extern "C" unsigned kapoy_startup(unsigned flags,long long opened,long long newest);
-static unsigned noteFlags(const json& n,int scope){
+static unsigned noteFlags(const json& n,int scope,bool startup,bool favorites){
  if(!inWorkspace(n,scope))return 16u;
  return (flag(n,"Trashed")?1u:0u)|(flag(n,"Archived")?2u:0u)
-       |(flag(n,"Favorite")?4u:0u)|(flag(n,"Hidden")?8u:0u);
+       |(favorites&&flag(n,"Favorite")?4u:0u)|(startup&&flag(n,"Hidden")?8u:0u);
 }
 static bool inView(const json& n,int scope,int view){
- return kapoy_in_view(noteFlags(n,scope),view);
+ return kapoy_in_view(noteFlags(n,scope,false,view==1),view);
 }
 static std::vector<size_t> startupNotesRust(const json& notes,int scope){
  std::vector<size_t> result;
@@ -247,7 +247,7 @@ static std::vector<size_t> startupNotesRust(const json& notes,int scope){
   const auto& n=notes[i];
   const auto t=n.find("LastOpened");
   const long long stamp=t!=n.end()&&t->is_number_integer()?t->get<long long>():0;
-  switch(kapoy_startup(noteFlags(n,scope),stamp,newest)){
+  switch(kapoy_startup(noteFlags(n,scope,true,false),stamp,newest)){
    case 1: result.push_back(i);break;
    case 2: newest=stamp;fallback=i;break;
   }
