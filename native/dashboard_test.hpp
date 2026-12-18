@@ -19,14 +19,14 @@ static void testDashboard(){
   if(k%5==0)n["Tasks"]=json::array({json{{"Text","Review Photo"},{"Done",k%2==0}}});
   notes.push_back(std::move(n));
  }
- json small=json::array();
- for(int i=0;i<48;++i){small.push_back(notes[i]);small.push_back(notes[i+7500]);}
- small[3]["Text"]="different";
- small[11]["Tasks"][0]["Done"]=true;
- small[4]["Title"]=utf8(L"\U0001F600");
- small[6]["Text"]=std::string(17000,'x')+" overflow";
- small[7].erase("Title");
- if(duplicateFlags<Collision>(small)!=duplicateFlags(small))throw std::runtime_error("Fingerprint collision");
+ json fixtures=json::array();
+ for(int i=0;i<48;++i){fixtures.push_back(notes[i]);fixtures.push_back(notes[i+7500]);}
+ fixtures[3]["Text"]="different";
+ fixtures[11]["Tasks"][0]["Done"]=true;
+ fixtures[4]["Title"]=utf8(L"\U0001F600");
+ fixtures[6]["Text"]=std::string(17000,'x')+" overflow";
+ fixtures[7].erase("Title");
+ if(duplicateFlags<Collision>(fixtures)!=duplicateFlags(fixtures))throw std::runtime_error("Fingerprint collision");
  clearDashboardSearch();
  for(int scope=0;scope<3;++scope)for(int view=0;view<4;++view)
  for(int sort=0;sort<4;++sort)for(int dup=0;dup<2;++dup)for(int variant=0;variant<8;++variant){
@@ -38,8 +38,8 @@ static void testDashboard(){
   if(variant==5)q.color="green";
   if(variant==6)q.category="Print";
   if(variant==7)q.terms={L"absent"};
-  const auto expected=reference(small,q);
-  if(hybrid(small,q)!=expected)throw std::runtime_error("Dashboard parity");
+  const auto expected=reference(fixtures,q);
+  if(hybrid(fixtures,q)!=expected)throw std::runtime_error("Dashboard parity");
  }
  clearDashboardSearch();
  std::ofstream report(fs::temp_directory_path()/L"kapoy-dashboard-qa.txt",std::ios::trunc);
