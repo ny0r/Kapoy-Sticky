@@ -351,7 +351,7 @@ static UINT windowDpi(HWND w){
 static int snapDistance(HWND w){return dpiPixels(12,windowDpi(w));}
 // Scope physical coordinates to the tooltip or Settings window. Never change the DPI
 // context used to read or save the parent note's geometry.
-static RECT hoverBounds(RECT anchor,RECT work,SIZE text,UINT dpi){
+static RECT hoverBoundsCpp(RECT anchor,RECT work,SIZE text,UINT dpi){
  auto px=[dpi](int v){return dpiPixels(v,dpi);};
  int width=std::min(std::max(px(100),int(text.cx)+px(26)),std::max(1,int(work.right-work.left)));
  int height=std::min(std::max(px(30),int(text.cy)+px(8)),std::max(1,int(work.bottom-work.top)));
@@ -361,7 +361,40 @@ static RECT hoverBounds(RECT anchor,RECT work,SIZE text,UINT dpi){
  y=std::clamp(y,work.top,std::max(work.top,work.bottom-height));
  return {x,y,x+width,y+height};
 }
+#ifdef KAPOY_RUST_CORE
+extern "C" RECT kapoy_hover_bounds(RECT,RECT,LONG,LONG,UINT);
+#endif
+static RECT hoverBounds(RECT anchor,RECT work,SIZE extent,UINT dpi){
+#ifdef KAPOY_RUST_CORE
+ return kapoy_hover_bounds(anchor,work,extent.cx,extent.cy,dpi);
+#else
+ return hoverBoundsCpp(anchor,work,extent,dpi);
+#endif
+}
 static void testHoverBounds(){
+#ifdef KAPOY_RUST_CORE
+ for(UINT dpi:{0u,48u,96u,120u,144u,168u,192u,240u,288u,384u,768u,769u})
+ for(RECT work:{RECT{-1920,-240,0,840},RECT{0,0,40,20},RECT{600,10,2200,1010}})
+ for(LONG x:{work.left,work.left+15,(work.left+work.right)/2,work.right-30})
+ for(LONG y:{work.top,work.top+30,(work.top+work.bottom)/2,work.bottom-30})
+ for(SIZE extent:{SIZE{0,0},SIZE{115,14},SIZE{5000,4000}}){
+  RECT button{x,y,x+30,y+30};
+  auto a=hoverBoundsCpp(button,work,extent,dpi),b=hoverBounds(button,work,extent,dpi);
+  if(!EqualRect(&a,&b))throw std::runtime_error("Rust label bounds mismatch");
+ }
+ {
+  using namespace CozyUI;
+  const auto oldTheme=themeId;
+  for(int id=-1;id<=6;++id){
+   selectThemeCpp(id);
+   const auto palette=kapoy_palette(id);
+   Color expected[]={cream,white,ink,muted,border,orange,coral,activeFillCpp(),pressedFillCpp()};
+   for(int k=0;k<9;++k)if(expected[k].GetValue()!=palette.colors[k])
+    throw std::runtime_error("Rust theme mismatch");
+  }
+  selectTheme(oldTheme);
+ }
+#endif
  for(UINT dpi:{96u,120u,144u,168u,192u,240u,288u,384u}){
   RECT work{-1920,-240,0,840};
   auto upper=hoverBounds({-1920,-240,-1890,-210},work,{0,0},dpi);
@@ -1184,19 +1217,40 @@ static LRESULT CALLBACK scrollTargetProc(HWND w,UINT msg,WPARAM wp,LPARAM lp,UIN
  if(msg==WM_PRINTCLIENT){paintChecklistViewport(e,(HDC)wp);return 0;}
  if(msg==WM_PAINT){PAINTSTRUCT ps{};HDC dc=BeginPaint(w,&ps);RECT r{};GetClientRect(w,&r);HDC mem=r.right>0&&r.bottom>0?CreateCompatibleDC(dc):nullptr;auto bitmap=mem?CreateCompatibleBitmap(dc,r.right,r.bottom):nullptr;auto old=bitmap?SelectObject(mem,bitmap):nullptr;bool buffered=old&&old!=HGDI_ERROR;paintChecklistViewport(e,buffered?mem:dc);if(buffered){BitBlt(dc,ps.rcPaint.left,ps.rcPaint.top,ps.rcPaint.right-ps.rcPaint.left,ps.rcPaint.bottom-ps.rcPaint.top,mem,ps.rcPaint.left,ps.rcPaint.top,SRCCOPY);SelectObject(mem,old);}if(bitmap)DeleteObject(bitmap);if(mem)DeleteDC(mem);EndPaint(w,&ps);return 0;}
  }if(noteLocked(e)&&(msg==WM_LBUTTONDOWN||msg==WM_LBUTTONUP||msg==WM_RBUTTONUP||msg==WM_KEYDOWN))return 0;if(msg==WM_LBUTTONDOWN){auto hit=SendMessageW(w,LB_ITEMFROMPOINT,0,lp);e.taskDrag=HIWORD(hit)?-1:LOWORD(hit);e.taskStart={GET_X_LPARAM(lp),GET_Y_LPARAM(lp)};}if(msg==WM_LBUTTONUP&&e.taskDrag>=0){int from=e.taskDrag;e.taskDrag=-1;int dy=abs(GET_Y_LPARAM(lp)-e.taskStart.y);auto hit=SendMessageW(w,LB_ITEMFROMPOINT,0,lp);int to=LOWORD(hit);auto& n=store->notes[e.index];if(dy>=12&&!HIWORD(hit)&&from!=to&&n.contains("Tasks")&&n["Tasks"].is_array()&&size_t(from)<n["Tasks"].size()&&size_t(to)<n["Tasks"].size()){auto before=noteRevision(n);auto item=n["Tasks"][from];n["Tasks"].erase(n["Tasks"].begin()+from);n["Tasks"].insert(n["Tasks"].begin()+to,item);recordRevision(n,before);e.taskEdit=-1;SetWindowTextW(e.taskInput,L"");SetWindowTextW(e.add,L"+ Add item");taskRows(e);updateScroll(e);mark();return 0;}if(dy<12&&!HIWORD(hit)){SendMessageW(w,LB_SETCURSEL,to,0);SendMessageW(e.w,WM_COMMAND,MAKEWPARAM(42,LBN_SELCHANGE),0);return 0;}}if(msg==WM_RBUTTONUP){auto hit=SendMessageW(w,LB_ITEMFROMPOINT,0,lp);if(!HIWORD(hit)){auto& n=store->notes[e.index];int i=LOWORD(hit);if(n.contains("Tasks")&&n["Tasks"].is_array()&&size_t(i)<n["Tasks"].size()){e.taskEdit=i;SetWindowTextW(e.taskInput,wide(str(n["Tasks"][i],"Text")).c_str());SetWindowTextW(e.add,L"Save");SetFocus(e.taskInput);}}return 0;}if(msg==WM_KEYDOWN&&wp==VK_ESCAPE){e.taskEdit=-1;SetWindowTextW(e.taskInput,L"");SetWindowTextW(e.add,L"+ Add item");return 0;}}if(msg==WM_NCDESTROY)RemoveWindowSubclass(w,scrollTargetProc,2);auto result=DefSubclassProc(w,msg,wp,lp);if(msg==WM_MOUSEWHEEL||msg==WM_VSCROLL||msg==WM_LBUTTONDOWN||msg==WM_MOUSEMOVE||msg==WM_LBUTTONUP||msg==WM_KEYDOWN||msg==WM_KEYUP||msg==WM_SIZE||msg==WM_SETFOCUS||msg==WM_KILLFOCUS||msg==WM_ENABLE||msg==LB_ADDSTRING||msg==LB_DELETESTRING||msg==LB_RESETCONTENT||msg==LB_SETCURSEL||msg==LB_SETTOPINDEX){auto current=editors.find(GetParent(w));if(current!=editors.end()&&w==current->second->tasks&&checklistGradientEnabled(*current->second)&&(msg!=WM_MOUSEMOVE||current->second->taskDrag>=0))InvalidateRect(w,nullptr,FALSE);}if(msg==WM_MOUSEWHEEL||msg==WM_VSCROLL||msg==WM_KEYUP||msg==WM_SIZE||msg==WM_SETTEXT||msg==EM_SETSCROLLPOS||msg==LB_SETTOPINDEX){auto it=editors.find(GetParent(w));if(it!=editors.end()&&(it->second->checklist||themedTextScroll(*it->second))&&!it->second->scrollUpdateQueued){it->second->scrollUpdateQueued=PostMessageW(it->first,WM_APP+12,0,0)!=FALSE;}}return result;}
-static LRESULT CALLBACK hoverLabelProc(HWND w,UINT msg,WPARAM p,LPARAM l){switch(msg){case WM_DPICHANGED:if(IsWindowVisible(w))ShowWindow(w,SW_HIDE);return 0;case WM_NCHITTEST:return HTTRANSPARENT;case WM_MOUSEACTIVATE:return MA_NOACTIVATE;case WM_ERASEBKGND:return 1;case WM_PAINT:{PAINTSTRUCT ps;auto dc=BeginPaint(w,&ps);RECT r{};GetClientRect(w,&r);wchar_t label[128]{};GetWindowTextW(w,label,128);{Graphics g(dc);g.Clear(CozyUI::white);g.SetSmoothingMode(SmoothingModeAntiAlias);UINT dpi=windowDpi(w);float stroke=std::max(1.f,dpi/96.f),pad=(float)dpiPixels(10,dpi);
+static unsigned labelPaintCount=0;
+extern "C" void kapoy_paint_label(HWND w) noexcept {
+ PAINTSTRUCT ps{};
+ auto dc=BeginPaint(w,&ps);
+ if(dc)try{
+  RECT r{};GetClientRect(w,&r);wchar_t label[128]{};GetWindowTextW(w,label,128);{Graphics g(dc);g.Clear(CozyUI::white);g.SetSmoothingMode(SmoothingModeAntiAlias);UINT dpi=windowDpi(w);float stroke=std::max(1.f,dpi/96.f),pad=(float)dpiPixels(10,dpi);
  Pen outline(CozyUI::border,stroke);SolidBrush fill(CozyUI::white);
  if(r.right>stroke&&r.bottom>stroke)CozyUI::rounded(g,RectF(stroke/2,stroke/2,r.right-stroke,r.bottom-stroke),float(dpiPixels(7,dpi)),fill,&outline);
- if(r.right>2*pad)CozyUI::text(g,label,RectF(pad,0,r.right-2*pad,(float)r.bottom),float(dpiPixels(13,dpi)),false,CozyUI::ink,true);}EndPaint(w,&ps);return 0;}}return DefWindowProcW(w,msg,p,l);}
+ if(r.right>2*pad)CozyUI::text(g,label,RectF(pad,0,r.right-2*pad,(float)r.bottom),float(dpiPixels(13,dpi)),false,CozyUI::ink,true);}
+  if(smoke)++labelPaintCount;
+ }catch(...){OutputDebugStringW(L"Kapoy Sticky hover paint failed");}
+ EndPaint(w,&ps);
+}
+#ifdef KAPOY_RUST_CORE
+extern "C" LRESULT CALLBACK kapoy_label_proc(HWND,UINT,WPARAM,LPARAM);
+extern "C" HWND kapoy_create_label(HWND,HINSTANCE,const wchar_t*);
+extern "C" bool kapoy_show_label(HWND,RECT,UINT);
+static constexpr WNDPROC hoverLabelProc=kapoy_label_proc;
+#else
+static LRESULT CALLBACK hoverLabelProc(HWND w,UINT msg,WPARAM p,LPARAM l){switch(msg){case WM_DPICHANGED:if(IsWindowVisible(w))ShowWindow(w,SW_HIDE);return 0;case WM_NCHITTEST:return HTTRANSPARENT;case WM_MOUSEACTIVATE:return MA_NOACTIVATE;case WM_ERASEBKGND:return 1;case WM_PAINT:kapoy_paint_label(w);return 0;}return DefWindowProcW(w,msg,p,l);}
+#endif
 static void hideHover(Editor& e){if(e.toolbarTips&&IsWindowVisible(e.toolbarTips))ShowWindow(e.toolbarTips,SW_HIDE);}
 static const wchar_t* hoverName(const Editor& e,int i){const auto& n=store->notes[e.index];if(i==6&&flag(n,"Locked"))return L"Unlock note";if(i==7&&flag(n,"Compact"))return L"Restore note size";return optionLabels[i];}
 static bool showHover(Editor& e,int i){
- if(i<0||i>=11||e.tucked||!IsWindowVisible(e.toolbar[i])||!e.toolbarTips)return false;
+ if(i<0||i>=11||e.tucked||!IsWindowVisible(e.toolbar[i]))return false;
  WindowDpiScope scope;
  RECT anchor{};if(!GetWindowRect(e.toolbar[i],&anchor))return false;
  auto monitor=MonitorFromRect(&anchor,MONITOR_DEFAULTTONEAREST);
  MONITORINFO mi{sizeof(mi)};if(!GetMonitorInfoW(monitor,&mi))return false;
+#ifdef KAPOY_RUST_CORE
+ if(!e.toolbarTips)e.toolbarTips=kapoy_create_label(e.w,instance,L"KapoySticky.HoverLabel");
+#endif
  HWND tip=e.toolbarTips;
+ if(!tip)return false;
  // Query the actual destination window DPI after crossing monitors, before measuring.
  if(MonitorFromWindow(tip,MONITOR_DEFAULTTONEAREST)!=monitor){
   hideHover(e);
@@ -1208,12 +1262,16 @@ static bool showHover(Editor& e,int i){
  bool measured=old&&GetTextExtentPoint32W(dc,label,(int)wcslen(label),&extent);
  if(old)SelectObject(dc,old);ReleaseDC(tip,dc);if(!measured)return false;
  auto bounds=hoverBounds(anchor,mi.rcWork,extent,dpi);
- int width=bounds.right-bounds.left,height=bounds.bottom-bounds.top,radius=dpiPixels(8,dpi);
  SetWindowTextW(tip,label);
+#ifdef KAPOY_RUST_CORE
+ return kapoy_show_label(tip,bounds,dpi);
+#else
+ int width=bounds.right-bounds.left,height=bounds.bottom-bounds.top,radius=dpiPixels(8,dpi);
  auto region=CreateRoundRectRgn(0,0,width+1,height+1,radius,radius);
  if(region&&!SetWindowRgn(tip,region,FALSE))DeleteObject(region);
  if(!SetWindowPos(tip,HWND_NOTOPMOST,bounds.left,bounds.top,width,height,SWP_NOACTIVATE|SWP_SHOWWINDOW))return false;
  InvalidateRect(tip,nullptr,FALSE);return IsWindowVisible(tip)!=FALSE;
+#endif
 }
 // Short event-driven hover fades; no animation timers remain active at rest.
 static bool toolbarAnimations(){BOOL enabled=TRUE;return SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION,0,&enabled,0)?enabled!=FALSE:true;}
@@ -1275,7 +1333,11 @@ static LRESULT CALLBACK noteProc(HWND w,UINT msg,WPARAM wp,LPARAM lp){auto it=ed
  case WM_APP+12:if(e){e->scrollUpdateQueued=false;updateScroll(*e);}return 0;
  case WM_ERASEBKGND:return e?1:DefWindowProcW(w,msg,wp,lp);
  case WM_NOTIFY:if(e&&lp){auto hdr=(NMHDR*)lp;if(hdr->hwndFrom==e->edit&&hdr->code==EN_LINK){auto link=(ENLINK*)lp;if(link->msg==WM_LBUTTONUP&&(GetKeyState(VK_CONTROL)&0x8000)){auto len=link->chrg.cpMax-link->chrg.cpMin;if(len>0&&len<=2048){std::wstring url(len+1,L'\0');TEXTRANGEW range{link->chrg,url.data()};SendMessageW(e->edit,EM_GETTEXTRANGE,0,(LPARAM)&range);url.resize(wcslen(url.c_str()));if((url.rfind(L"https://",0)==0||url.rfind(L"http://",0)==0)&&url.find_first_of(L" \r\n\t")==std::wstring::npos)ShellExecuteW(w,L"open",url.c_str(),nullptr,nullptr,SW_SHOWNORMAL);}}return 0;}}break;
- case WM_CREATE:{e=editors.at(w).get();e->edit=CreateWindowExW(0,MSFTEDIT_CLASS,L"",WS_CHILD|WS_VISIBLE|ES_MULTILINE|ES_AUTOVSCROLL|WS_VSCROLL|ES_NOHIDESEL,0,0,10,10,w,(HMENU)1,instance,nullptr);if(!e->edit)return -1;{WindowDpiScope scope;e->toolbarTips=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,L"KapoySticky.HoverLabel",L"",WS_POPUP,0,0,100,30,w,nullptr,instance,nullptr);}for(int i=0;i<11;i++){e->toolbar[i]=CreateWindowW(L"BUTTON",optionLabels[i],WS_CHILD|WS_VISIBLE|BS_OWNERDRAW|WS_TABSTOP,0,0,10,10,w,(HMENU)(INT_PTR)(500+i),instance,nullptr);SetWindowSubclass(e->toolbar[i],toolbarHover,3,i);}e->title=CreateWindowW(L"EDIT",L"",WS_CHILD|WS_VISIBLE|ES_AUTOHSCROLL,12,51,100,26,w,(HMENU)41,instance,nullptr);if(e->title)SetWindowSubclass(e->title,titleCopyProc,5,0);e->tasks=CreateWindowW(L"LISTBOX",L"",WS_CHILD|WS_VSCROLL|LBS_NOTIFY|LBS_NOINTEGRALHEIGHT,0,0,10,10,w,(HMENU)42,instance,nullptr);e->taskInput=CreateWindowW(L"EDIT",L"",WS_CHILD|ES_AUTOHSCROLL|WS_TABSTOP,0,0,10,10,w,(HMENU)44,instance,nullptr);SendMessageW(e->taskInput,EM_SETCUEBANNER,TRUE,(LPARAM)L"Type a task…");SendMessageW(e->taskInput,EM_SETMARGINS,EC_LEFTMARGIN|EC_RIGHTMARGIN,MAKELPARAM(7,5));e->scroll=CreateWindowW(L"KapoySticky.Scroll",L"",WS_CHILD,0,0,8,10,w,nullptr,instance,nullptr);SetWindowSubclass(e->edit,scrollTargetProc,2,0);SetWindowSubclass(e->tasks,scrollTargetProc,2,0);e->add=CreateWindowW(L"BUTTON",L"+ Add item",WS_CHILD|BS_OWNERDRAW|WS_TABSTOP,0,0,10,10,w,(HMENU)43,instance,nullptr);for(auto h:{e->title,e->tasks,e->add,e->taskInput})SendMessageW(h,WM_SETFONT,(WPARAM)font,TRUE);SetWindowTextW(e->title,wide(str(store->notes[e->index],"Title","Untitled")).c_str());SendMessageW(e->edit,WM_SETFONT,(WPARAM)font,TRUE);ShowScrollBar(e->tasks,SB_VERT,FALSE);SendMessageW(e->edit,EM_SETUNDOLIMIT,100,0);SendMessageW(e->edit,EM_EXLIMITTEXT,0,8*1024*1024);SendMessageW(e->edit,EM_SETEVENTMASK,0,ENM_CHANGE|ENM_LINK);SendMessageW(e->edit,EM_AUTOURLDETECT,TRUE,0);SendMessageW(e->edit,EM_SETEDITSTYLE,SES_EXTENDBACKCOLOR,SES_EXTENDBACKCOLOR);auto& n=store->notes[e->index];e->checklist=flag(n,"ChecklistMode",str(n,"Text").empty()&&n.contains("Tasks")&&n["Tasks"].is_array()&&!n["Tasks"].empty());mode(*e);applyColor(*e);if(store->notes[e->index].contains("NoteFontSize")||store->notes[e->index].contains("NoteFontFamily"))applyNoteFont(*e);applyOpacity(*e);applyEditorScale(*e);resize(*e);return 0;}
+ case WM_CREATE:{e=editors.at(w).get();e->edit=CreateWindowExW(0,MSFTEDIT_CLASS,L"",WS_CHILD|WS_VISIBLE|ES_MULTILINE|ES_AUTOVSCROLL|WS_VSCROLL|ES_NOHIDESEL,0,0,10,10,w,(HMENU)1,instance,nullptr);if(!e->edit)return -1;
+#ifndef KAPOY_RUST_CORE
+{WindowDpiScope scope;e->toolbarTips=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,L"KapoySticky.HoverLabel",L"",WS_POPUP,0,0,100,30,w,nullptr,instance,nullptr);}
+#endif
+for(int i=0;i<11;i++){e->toolbar[i]=CreateWindowW(L"BUTTON",optionLabels[i],WS_CHILD|WS_VISIBLE|BS_OWNERDRAW|WS_TABSTOP,0,0,10,10,w,(HMENU)(INT_PTR)(500+i),instance,nullptr);SetWindowSubclass(e->toolbar[i],toolbarHover,3,i);}e->title=CreateWindowW(L"EDIT",L"",WS_CHILD|WS_VISIBLE|ES_AUTOHSCROLL,12,51,100,26,w,(HMENU)41,instance,nullptr);if(e->title)SetWindowSubclass(e->title,titleCopyProc,5,0);e->tasks=CreateWindowW(L"LISTBOX",L"",WS_CHILD|WS_VSCROLL|LBS_NOTIFY|LBS_NOINTEGRALHEIGHT,0,0,10,10,w,(HMENU)42,instance,nullptr);e->taskInput=CreateWindowW(L"EDIT",L"",WS_CHILD|ES_AUTOHSCROLL|WS_TABSTOP,0,0,10,10,w,(HMENU)44,instance,nullptr);SendMessageW(e->taskInput,EM_SETCUEBANNER,TRUE,(LPARAM)L"Type a task…");SendMessageW(e->taskInput,EM_SETMARGINS,EC_LEFTMARGIN|EC_RIGHTMARGIN,MAKELPARAM(7,5));e->scroll=CreateWindowW(L"KapoySticky.Scroll",L"",WS_CHILD,0,0,8,10,w,nullptr,instance,nullptr);SetWindowSubclass(e->edit,scrollTargetProc,2,0);SetWindowSubclass(e->tasks,scrollTargetProc,2,0);e->add=CreateWindowW(L"BUTTON",L"+ Add item",WS_CHILD|BS_OWNERDRAW|WS_TABSTOP,0,0,10,10,w,(HMENU)43,instance,nullptr);for(auto h:{e->title,e->tasks,e->add,e->taskInput})SendMessageW(h,WM_SETFONT,(WPARAM)font,TRUE);SetWindowTextW(e->title,wide(str(store->notes[e->index],"Title","Untitled")).c_str());SendMessageW(e->edit,WM_SETFONT,(WPARAM)font,TRUE);ShowScrollBar(e->tasks,SB_VERT,FALSE);SendMessageW(e->edit,EM_SETUNDOLIMIT,100,0);SendMessageW(e->edit,EM_EXLIMITTEXT,0,8*1024*1024);SendMessageW(e->edit,EM_SETEVENTMASK,0,ENM_CHANGE|ENM_LINK);SendMessageW(e->edit,EM_AUTOURLDETECT,TRUE,0);SendMessageW(e->edit,EM_SETEDITSTYLE,SES_EXTENDBACKCOLOR,SES_EXTENDBACKCOLOR);auto& n=store->notes[e->index];e->checklist=flag(n,"ChecklistMode",str(n,"Text").empty()&&n.contains("Tasks")&&n["Tasks"].is_array()&&!n["Tasks"].empty());mode(*e);applyColor(*e);if(store->notes[e->index].contains("NoteFontSize")||store->notes[e->index].contains("NoteFontFamily"))applyNoteFont(*e);applyOpacity(*e);applyEditorScale(*e);resize(*e);return 0;}
  case WM_NCCALCSIZE:return 0;
  case WM_NCPAINT:return 0;
  case WM_NCACTIVATE:return TRUE;
@@ -1353,7 +1415,30 @@ static LRESULT CALLBACK hubProc(HWND w,UINT msg,WPARAM wp,LPARAM lp){switch(msg)
  smokeCheck("richEditGradientSelectionFallback",!readingGradient(e));
  SendMessageW(e.edit,EM_SETSEL,0,0);smokeCheck("richEditGradientOnBlur",readingGradient(e));
  RedrawWindow(e.edit,nullptr,nullptr,RDW_INVALIDATE|RDW_UPDATENOW);
- n.erase("GradientBody");}SetWindowTextW(e.edit,L"Responsiveness regression test");e.modified=true;{SendMessageW(e.edit,EM_SETSEL,0,5);workspaceFormat(e,1);CHARFORMAT2W formatCheck{};formatCheck.cbSize=sizeof(formatCheck);SendMessageW(e.edit,EM_GETCHARFORMAT,SCF_SELECTION,(LPARAM)&formatCheck);{auto fixture=newNote();scheduleReminder(fixture,1000,15,0);smokeCheck("reminderOneShot",!advanceReminder(fixture,1899)&&advanceReminder(fixture,1900)&&flag(fixture,"ReminderPending")&&reminderNumber(fixture,"ReminderDue")==0);scheduleReminder(fixture,1000,15,1440);smokeCheck("reminderRecurring",advanceReminder(fixture,1900)&&reminderNumber(fixture,"ReminderDue")==88300);fixture["ReminderSnooze"]=2000;smokeCheck("reminderSnooze",advanceReminder(fixture,2000)&&reminderNumber(fixture,"ReminderSnooze")==0);}smokeCheck("textHighlight",(formatCheck.dwMask&CFM_BACKCOLOR)&&!(formatCheck.dwEffects&CFE_AUTOBACKCOLOR));workspaceFormat(e,1);workspaceFormat(e,5);PARAFORMAT2 para{};para.cbSize=sizeof(para);SendMessageW(e.edit,EM_GETPARAFORMAT,0,(LPARAM)&para);smokeCheck("paragraphAlignment",para.wAlignment==PFA_CENTER);workspaceFormat(e,4);SendMessageW(e.edit,EM_SETSEL,-1,-1);for(int i=0;i<11;i++)cozySmokeOk=cozySmokeOk&&IsWindow(e.toolbar[i])&&IsWindowEnabled(e.toolbar[i]);bool labelsOk=IsWindow(e.toolbarTips)!=FALSE;for(int i=0;i<11;i++){bool shown=showHover(e,i);labelsOk=labelsOk&&shown&&getText(e.toolbarTips)==hoverName(e,i);hideHover(e);labelsOk=labelsOk&&!IsWindowVisible(e.toolbarTips);}smokeCheck("allElevenHoverLabels",labelsOk);
+ n.erase("GradientBody");}SetWindowTextW(e.edit,L"Responsiveness regression test");e.modified=true;{SendMessageW(e.edit,EM_SETSEL,0,5);workspaceFormat(e,1);CHARFORMAT2W formatCheck{};formatCheck.cbSize=sizeof(formatCheck);SendMessageW(e.edit,EM_GETCHARFORMAT,SCF_SELECTION,(LPARAM)&formatCheck);{auto fixture=newNote();scheduleReminder(fixture,1000,15,0);smokeCheck("reminderOneShot",!advanceReminder(fixture,1899)&&advanceReminder(fixture,1900)&&flag(fixture,"ReminderPending")&&reminderNumber(fixture,"ReminderDue")==0);scheduleReminder(fixture,1000,15,1440);smokeCheck("reminderRecurring",advanceReminder(fixture,1900)&&reminderNumber(fixture,"ReminderDue")==88300);fixture["ReminderSnooze"]=2000;smokeCheck("reminderSnooze",advanceReminder(fixture,2000)&&reminderNumber(fixture,"ReminderSnooze")==0);}smokeCheck("textHighlight",(formatCheck.dwMask&CFM_BACKCOLOR)&&!(formatCheck.dwEffects&CFE_AUTOBACKCOLOR));workspaceFormat(e,1);workspaceFormat(e,5);PARAFORMAT2 para{};para.cbSize=sizeof(para);SendMessageW(e.edit,EM_GETPARAFORMAT,0,(LPARAM)&para);smokeCheck("paragraphAlignment",para.wAlignment==PFA_CENTER);workspaceFormat(e,4);SendMessageW(e.edit,EM_SETSEL,-1,-1);for(int i=0;i<11;i++)cozySmokeOk=cozySmokeOk&&IsWindow(e.toolbar[i])&&IsWindowEnabled(e.toolbar[i]);
+#ifdef KAPOY_RUST_CORE
+ smokeCheck("hoverWindowDeferred",e.toolbarTips==nullptr);
+#endif
+ bool labelsOk=true,inputOk=true,paintOk=true;
+ HWND firstLabel=nullptr;
+ for(int i=0;i<11;i++){
+  const HWND focusBefore=GetFocus();
+  const auto paints=labelPaintCount;
+  bool shown=showHover(e,i);
+  if(!i)firstLabel=e.toolbarTips;
+  if(!shown||!IsWindow(e.toolbarTips)){labelsOk=false;break;}
+  UpdateWindow(e.toolbarTips);
+  paintOk=paintOk&&labelPaintCount>paints;
+  labelsOk=labelsOk&&e.toolbarTips==firstLabel&&getText(e.toolbarTips)==hoverName(e,i);
+  inputOk=inputOk&&GetFocus()==focusBefore&&GetWindow(e.toolbarTips,GW_OWNER)==e.w
+    &&SendMessageW(e.toolbarTips,WM_MOUSEACTIVATE,(WPARAM)e.w,0)==MA_NOACTIVATE
+    &&SendMessageW(e.toolbarTips,WM_NCHITTEST,0,0)==HTTRANSPARENT;
+  hideHover(e);
+  labelsOk=labelsOk&&!IsWindowVisible(e.toolbarTips);
+ }
+ smokeCheck("hoverNativePaint",paintOk&&labelsOk);
+ smokeCheck("hoverPreservesInput",inputOk&&labelsOk);
+ smokeCheck("allElevenHoverLabels",labelsOk);
  {RECT before{},after{};GetWindowRect(e.w,&before);bool shown=showHover(e,0);
  bool valid=false;{WindowDpiScope scope;RECT label{};GetWindowRect(e.toolbarTips,&label);
  MONITORINFO monitor{sizeof(monitor)};RECT clipped{};
