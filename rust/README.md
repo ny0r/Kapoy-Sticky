@@ -2,11 +2,27 @@
 
 The Windows build opts in with `KAPOY_RUST_CORE` and links a single object compiled from `rust/lib.rs`. The default build uses C++. The experiment has no publishing step. See [Windows build commands](../.github/workflows/rust-reminders.yml).
 
-Rust decides reminder timing, startup eligibility, hidden-note fallback ranking and dashboard status filters. C++ decodes JSON, resolves workspace names, collects note indices, applies text and category filters, and handles Windows UI, persistence and updates. Rust also validates note identity metadata, frames the JSON array, evaluates pending-save eligibility, selects the alternate save target during recovery and calculates daily backup retention. The serializer passes an opaque context back to a synchronous C++ callback. Only C++ accesses the context, encodes each object and opens files. Exceptions stay inside the callback. No note text or file paths are decoded in Rust.
+Rust decides reminder timing, startup eligibility, hidden-note fallback ranking and dashboard status filters. C++ decodes JSON, resolves workspace names, collects note indices, applies text and category filters, and handles Windows UI, persistence and updates. Rust also validates note identity metadata, frames the JSON array, evaluates pending-save eligibility, selects the alternate save target during recovery and calculates daily backup retention. The serializer passes an opaque context back to a synchronous C++ callback. Only C++ accesses the context, encodes each object and opens files. Exceptions stay inside the callback. The storage code leaves JSON payloads and file paths in C++. Dashboard search and sorting borrow read-only Windows UTF-16 buffers during each call. Rust fingerprints canonical title, text and task bytes for duplicate grouping. C++ verifies complete signatures to resolve collisions. No borrowed dashboard buffer is retained.
 
 Both builds validate the entire array before opening a temporary file. Daily snapshots require a valid YYYY-MM-DD.json date. Future dates are excluded from pruning. Files with invalid dates no longer appear as automatic recovery sources. The existing JSON schema and backup directory are unchanged.
 
 Run the portable tests with `rustc --edition 2021 --test rust/lib.rs -o core-tests` and invoke the resulting executable. On Windows, the hybrid EXE's `--self-test` also compares the decisions with the C++ reference. Keep both paths covered when changing note behavior.
+
+## [Windows run 7](https://github.com/ny0r/Kapoy-Sticky/actions/runs/50210264882)
+
+All 17 Rust tests and 79 UI checks passed. The runner recorded 3,518 responsiveness probes, 179 stress cycles, no save failures and 70 GDI handles at both endpoints. Tests compared ordered IDs across 768 dashboard queries, checked search normalization with separate caches and forced duplicate hash collisions.
+
+Each timing is the median of five alternating trials over 10,000 synthetic notes on one Windows runner. The comparison measures result construction with a cleared search cache, excluding rendering. The hybrid path includes C++ changes to text preparation and key caching. Results do not isolate the effect of the language.
+
+| Operation | Matches | Reference ms | Hybrid ms |
+| --- | ---: | ---: | ---: |
+| Search for project and review | 1,749 | 23.678 | 17.276 |
+| Sort by title | 8,744 | 27.580 | 12.637 |
+| Sort by last edit | 8,744 | 28.855 | 6.781 |
+| Sort by category then title | 8,744 | 31.671 | 17.042 |
+| Find duplicates | 3,782 | 53.586 | 26.361 |
+
+The hybrid EXE was 1,480,192 bytes. First-launch working set was 28.53 MiB at 75 seconds, above the 20 MiB target. It reached 16.32 MiB at 180 seconds. Idle CPU measured 0.026% and 0.000% of one logical core in the respective windows.
 
 ## [Windows run 4](https://github.com/ny0r/Kapoy-Sticky/actions/runs/50200014813)
 
