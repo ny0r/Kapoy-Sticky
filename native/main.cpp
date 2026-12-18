@@ -388,7 +388,7 @@ static void testHoverBounds(){
   for(int id=-1;id<=6;++id){
    selectThemeCpp(id);
    const auto palette=kapoy_palette(id);
-   Color expected[]={cream,white,ink,muted,border,orange,coral,activeFillCpp(),pressedFillCpp()};
+   Color expected[]={CozyUI::cream,CozyUI::white,CozyUI::ink,CozyUI::muted,CozyUI::border,CozyUI::orange,CozyUI::coral,activeFillCpp(),pressedFillCpp()};
    for(int k=0;k<9;++k)if(expected[k].GetValue()!=palette.colors[k])
     throw std::runtime_error("Rust theme mismatch");
   }
