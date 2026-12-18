@@ -14,10 +14,43 @@ static_assert(sizeof(wchar_t)==2 && sizeof(Wide)==16 && sizeof(Row)==48);
 extern "C" bool kapoy_contains(Wide,Wide);
 extern "C" bool kapoy_before(const Row*,const Row*);
 extern "C" unsigned long long kapoy_fingerprint(const char*,size_t);
+// Build one UTF-8 buffer per cache miss. All separators and the field order
+// match dashboardSearchText. The app keeps its C runtime locale for its lifetime.
+static std::wstring searchText(const json& note){
+ std::string bytes;
+ auto append=[&](const json& n,const char* key){
+  const auto it=n.find(key);
+  if(it!=n.end()&&it->is_string())bytes+=it->get_ref<const std::string&>();
+ };
+ append(note,"Text");
+ for(const auto field:{"Title","Tags","Category","Color","Workspace"}){
+  bytes.push_back(' ');
+  append(note,field);
+ }
+ auto tasks=note.find("Tasks");
+ if(tasks!=note.end()&&tasks->is_array())for(const auto& task:*tasks){
+  bytes.push_back(' ');
+  append(task,"Text");
+ }
+ auto text=wide(bytes);
+ struct AsciiFold {
+  wchar_t table[128];
+  AsciiFold(){for(int i=0;i<128;++i)table[i]=wchar_t(towlower(wchar_t(i)));}
+ };
+ static const AsciiFold fold;
+ for(auto& unit:text)unit=unit<128?fold.table[unit]:wchar_t(towlower(unit));
+ return text;
+}
 static Wide borrow(const std::wstring& s){return {s.data(),s.size()};}
 #endif
 }
-static bool dashboardMatches(size_t index,const json& n,const std::vector<std::wstring>& terms,bool hybrid=true){auto it=dashboardSearchCache.find(index);std::wstring temporary;const std::wstring* value=nullptr;if(it!=dashboardSearchCache.end())value=&it->second;else{temporary=dashboardSearchText(n);size_t bytes=temporary.size()*sizeof(wchar_t);if(bytes<=32768&&dashboardSearchBytes+bytes<=2*1024*1024&&dashboardSearchCache.size()<4096){dashboardSearchBytes+=bytes;value=&dashboardSearchCache.emplace(index,std::move(temporary)).first->second;}else value=&temporary;}return std::all_of(terms.begin(),terms.end(),[&](const std::wstring& term){
+static bool dashboardMatches(size_t index,const json& n,const std::vector<std::wstring>& terms,bool hybrid=true){auto it=dashboardSearchCache.find(index);std::wstring temporary;const std::wstring* value=nullptr;if(it!=dashboardSearchCache.end())value=&it->second;else{
+#ifdef KAPOY_RUST_CORE
+ temporary=hybrid?Dashboard::searchText(n):dashboardSearchText(n);
+#else
+ temporary=dashboardSearchText(n);
+#endif
+ size_t bytes=temporary.size()*sizeof(wchar_t);if(bytes<=32768&&dashboardSearchBytes+bytes<=2*1024*1024&&dashboardSearchCache.size()<4096){dashboardSearchBytes+=bytes;value=&dashboardSearchCache.emplace(index,std::move(temporary)).first->second;}else value=&temporary;}return std::all_of(terms.begin(),terms.end(),[&](const std::wstring& term){
 #ifdef KAPOY_RUST_CORE
  if(hybrid)return Dashboard::kapoy_contains(Dashboard::borrow(*value),Dashboard::borrow(term));
 #endif
