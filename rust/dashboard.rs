@@ -18,11 +18,13 @@ impl Wide {
 }
 
 fn contains(mut text: &[u16], needle: &[u16]) -> bool {
-    if needle.is_empty() { return true; }
+    let Some((&first, rest)) = needle.split_first() else { return true; };
     while text.len() >= needle.len() {
-        if text.starts_with(needle) { return true; }
         match text.split_first() {
-            Some((_, tail)) => text = tail,
+            Some((&unit, tail)) => {
+                if unit == first && tail.starts_with(rest) { return true; }
+                text = tail;
+            }
             None => break,
         }
     }
