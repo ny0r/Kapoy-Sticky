@@ -3,3 +3,4 @@
 mod notes;
 mod reminders;
 mod storage;
+mod dashboard;
