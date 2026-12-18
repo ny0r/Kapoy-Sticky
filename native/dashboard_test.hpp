@@ -26,6 +26,8 @@ static void testDashboard(){
  fixtures[4]["Title"]=utf8(L"\U0001F600");
  fixtures[6]["Text"]=std::string(17000,'x')+" overflow";
  fixtures[7].erase("Title");
+ for(const auto& item:fixtures)
+  if(searchText(item)!=dashboardSearchText(item))throw std::runtime_error("Search text mismatch");
  if(duplicateFlags<Collision>(fixtures)!=duplicateFlags(fixtures))throw std::runtime_error("Fingerprint collision");
  clearDashboardSearch();
  for(int scope=0;scope<3;++scope)for(int view=0;view<4;++view)
@@ -38,7 +40,9 @@ static void testDashboard(){
   if(variant==5)q.color="green";
   if(variant==6)q.category="Print";
   if(variant==7)q.terms={L"absent"};
+  clearDashboardSearch();
   const auto expected=reference(fixtures,q);
+  clearDashboardSearch();
   if(hybrid(fixtures,q)!=expected)throw std::runtime_error("Dashboard parity");
  }
  clearDashboardSearch();
