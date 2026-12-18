@@ -1,5 +1,4 @@
 //! Reminder timing for Kapoy Sticky. Timestamps are Unix seconds.
-#![no_std]
 
 const UNCHANGED: i64 = -1;
 const CLEAR_SNOOZE: i64 = -2;
