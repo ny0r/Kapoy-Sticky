@@ -1,4 +1,4 @@
-name: Rust reminder experiment
+name: Rust core experiment
 on:
   push:
     branches: ['experiment/v3-rust']
@@ -15,11 +15,11 @@ jobs:
         shell: cmd
         run: |
           rustc -Vv
-          rustc --edition 2021 --test rust/reminders.rs -o reminder-tests.exe
+          rustc --edition 2021 --test rust/lib.rs -o core-tests.exe
           if errorlevel 1 exit /b 1
-          reminder-tests.exe
+          core-tests.exe
           if errorlevel 1 exit /b 1
-          rustc --edition 2021 --target x86_64-pc-windows-msvc --crate-type lib --emit=obj -C panic=abort -O rust/reminders.rs -o native/reminders.obj
+          rustc --edition 2021 --target x86_64-pc-windows-msvc --crate-type lib --emit=obj -C panic=abort -O rust/lib.rs -o native/kapoy_core.obj
       - name: Generate original icon
         shell: powershell
         run: powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File tools/New-Icon.ps1
@@ -41,7 +41,7 @@ jobs:
           if errorlevel 1 exit /b 1
           cl /nologo /std:c++17 /EHsc /O2 /MT /utf-8 /Iinclude main.cpp kapoy.res /Fe:..\native-output\CppOnly.exe /link /SUBSYSTEM:WINDOWS /OPT:REF /OPT:ICF user32.lib gdi32.lib gdiplus.lib shell32.lib ole32.lib crypt32.lib comdlg32.lib comctl32.lib dwmapi.lib psapi.lib uuid.lib propsys.lib advapi32.lib
           if errorlevel 1 exit /b 1
-          cl /nologo /std:c++17 /EHsc /O2 /MT /utf-8 /Iinclude /DKAPOY_RUST_REMINDERS main.cpp reminders.obj kapoy.res /Fe:..\native-output\KapoySticky.exe /link /SUBSYSTEM:WINDOWS /OPT:REF /OPT:ICF user32.lib gdi32.lib gdiplus.lib shell32.lib ole32.lib crypt32.lib comdlg32.lib comctl32.lib dwmapi.lib psapi.lib uuid.lib propsys.lib advapi32.lib
+          cl /nologo /std:c++17 /EHsc /O2 /MT /utf-8 /Iinclude /DKAPOY_RUST_CORE main.cpp kapoy_core.obj kapoy.res /Fe:..\native-output\KapoySticky.exe /link /SUBSYSTEM:WINDOWS /OPT:REF /OPT:ICF user32.lib gdi32.lib gdiplus.lib shell32.lib ole32.lib crypt32.lib comdlg32.lib comctl32.lib dwmapi.lib psapi.lib uuid.lib propsys.lib advapi32.lib
           if errorlevel 1 exit /b 1
           popd
           dumpbin /dependents native-output\KapoySticky.exe > native-output\dependencies.txt
@@ -55,7 +55,7 @@ jobs:
           $deps = Get-Content native-output/dependencies.txt -Raw
           Write-Host $deps
           if ($deps -match '(?i)(VCRUNTIME|MSVCP[0-9]|hostfxr|coreclr|mscoree)') { throw "External runtime dependency detected" }
-      - name: Compare 10083 reminder cases and run native storage tests
+      - name: Compare 50118 note and 10083 reminder cases and run storage tests
         shell: pwsh
         run: |
           $errorReport = Join-Path $env:TEMP kapoy-self-test-error.txt
