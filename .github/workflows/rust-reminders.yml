@@ -55,13 +55,18 @@ jobs:
           $deps = Get-Content native-output/dependencies.txt -Raw
           Write-Host $deps
           if ($deps -match '(?i)(VCRUNTIME|MSVCP[0-9]|hostfxr|coreclr|mscoree)') { throw "External runtime dependency detected" }
-      - name: Compare 50118 note and 10083 reminder cases and run storage tests
+      - name: Verify dashboard, storage, note selection and reminders
         shell: pwsh
         run: |
+          $metrics = Join-Path $env:TEMP kapoy-dashboard-qa.txt
+          Remove-Item $metrics -ErrorAction SilentlyContinue
           $errorReport = Join-Path $env:TEMP kapoy-self-test-error.txt
           Remove-Item $errorReport -ErrorAction SilentlyContinue
           $p = Start-Process native-output/KapoySticky.exe -ArgumentList '--self-test' -Wait -PassThru
           if ($p.ExitCode -ne 0) { if (Test-Path $errorReport) { Get-Content $errorReport }; throw "Native regression tests failed (exit $($p.ExitCode))" }
+          $rows = @(Get-Content $metrics -ErrorAction Stop)
+          if ($rows.Count -ne 5) { throw "Missing dashboard timings" }
+          $rows | Write-Host
       - name: Native window, editing, persistence and responsiveness smoke test
         shell: pwsh
         run: |
